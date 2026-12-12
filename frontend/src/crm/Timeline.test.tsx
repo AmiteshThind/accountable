@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockApi, renderApp, user } from "../test-utils";
@@ -32,6 +32,15 @@ const STAGE_CHANGE: TimelineEntry = {
 
 function entriesFrom(first: number, count: number): TimelineEntry[] {
   return Array.from({ length: count }, (_, index) => activity(first + index));
+}
+
+/** Stage changes draw quicker than activities, which have Edit and Delete, so long timelines use them. */
+function stageChangesFrom(first: number, count: number): TimelineEntry[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...STAGE_CHANGE,
+    id: first + index,
+    description: `Moved ${first + index}`,
+  }));
 }
 
 function reply(entries: TimelineEntry[], total = entries.length): TimelineReply {
@@ -140,24 +149,26 @@ describe("the timeline", () => {
   });
 
   it("can be read to the end however long it is", async () => {
-    const total = 525;
+    // One more than the most the API gives in a reply.
+    const total = 501;
     const routes: Record<string, TimelineReply> = {};
     for (let offset = 0; offset < total; offset += 50) {
       routes[`GET /deals/7/timeline?limit=50&offset=${offset}`] = reply(
-        entriesFrom(offset + 1, Math.min(50, total - offset)),
+        stageChangesFrom(offset + 1, Math.min(50, total - offset)),
         total,
       );
     }
     show(routes);
-    await entryNamed("Activity 50");
+    await entryNamed("Moved 50");
     // Found once, because finding it by role among hundreds of entries takes a tenth of a second each time.
+    // Pressed with fireEvent, because userEvent's fuller click, ten times over, would take longer than the rest.
     const showMore = screen.getByRole("button", { name: "Show more" });
     for (let shown = 50; shown < total; shown += 50) {
-      await user().click(showMore);
+      fireEvent.click(showMore);
       await waitFor(() => expect(screen.getAllByTestId("timeline-entry").length).toBeGreaterThan(shown));
     }
     expect(screen.getAllByTestId("timeline-entry")).toHaveLength(total);
-    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    expect(screen.queryByText("Show more", { selector: "button" })).toBeNull();
   });
 
   it("keeps what's showing if Show more fails, and can try again", async () => {
