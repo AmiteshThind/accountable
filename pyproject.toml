@@ -41,7 +41,7 @@ dev = [
 [tool.ruff]
 line-length = 120
 # Python in the docs and the course is there to be read, not run.
-extend-exclude = ["*.md"]
+extend-exclude = ["*.md", "community_contributions"]
 
 [tool.ruff.lint]
 extend-select = ["C901"]
@@ -54,3 +54,7 @@ source = ["accountable"]
 
 [tool.coverage.report]
 fail_under = 80
+
+[tool.ty.src]
+# Students' shares in community_contributions are checked only for secrets.
+exclude = ["community_contributions"]
