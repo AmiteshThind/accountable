@@ -14,6 +14,7 @@ export default defineConfig([
     ".venv/",
     "course/",
     "docs/",
+    "community_contributions/",
     // Claude Code's worktrees: other checkouts of this repo, which git ignores and which run their own checks.
     ".claude/worktrees/",
   ]),
