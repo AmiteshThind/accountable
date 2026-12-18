@@ -25,6 +25,12 @@ The build: React, Vite and TypeScript front-end. Spring Boot, MVC, Data JPA and 
 This all-time favourite IDEA is in a heavy state of flux and transition (and has been so over the course of 2026).
 As of this version (2026.3), the original Junie AI tooling has been disabled in favour of the new AIR plugin (including a free Junie Lite model).
 JetBrains is refocusing all its AI tooling into a general new umbrella product called [AIR](https://www.jetbrains.com/air/). 
+
 Watch this space! It is moving very fast ...
+
+**16 December 2026 update!**
+
+This space is moving so fast ... a few days after my initial contribution JetBrains announced their new tooling strategy:
+[Redefining the IDE: Intelligence, Delivered Everywhere](https://blog.jetbrains.com/blog/2026/12/15/redefining-the-ide-intelligence-delivered-everywhere/)
 
 **Code:** [colljos/accountable-kotlin](https://github.com/colljos/accountable-kotlin)
