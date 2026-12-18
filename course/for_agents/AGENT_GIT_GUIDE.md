@@ -66,7 +66,7 @@ If the student gets stuck:
 
 ### 2. Put the files in a folder of the student's own
 
-The files go in `community_contributions/<folder>/`, where `<folder>` is any name the student likes. Only Markdown goes in. Screenshots, code and config files stay in the student's fork, which keeps the course repo small; a short script can go in a code block instead. The course's checks lint code and config files anywhere in the repo, so one in `community_contributions/` fails CI on Ed's branches, and can fail the student's own checks once they pull Ed's changes.
+The files go in `community_contributions/<folder>/`, where `<folder>` is any name the student likes. Only Markdown goes in. Screenshots, code and config files stay in the student's fork, which keeps the course repo small; a short script can go in a code block instead. Ed's branches check this folder only for secrets. The student's own checks may still lint every code and config file in the repo, so one in `community_contributions/` can fail them once they pull Ed's changes.
 
 - **The day's documents:** at the end of Week 1 Day 3, the student shares what they wrote that day: `docs/intent.md`, `docs/spec.md`, `docs/plan.md` and `docs/REVIEW.md`, with a short `README.md` that says what they built and links to their build in their fork. Push their `main` to the fork first, with `git push -u fork main`, so that the link works: `https://github.com/<username>/accountable`.
 - **The day's standards:** at the end of Week 1 Day 4, the student shares `docs/STANDARDS.md` and `docs/IMPROVE.md`, with no README.
