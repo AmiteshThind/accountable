@@ -1,0 +1,144 @@
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.scroll {
+  overflow-x: auto;
+  position: relative;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th:first-child .sortButton,
+.table td:first-child {
+  padding-left: 20px;
+}
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  padding: 0;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.sortButton {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  padding: 14px 10px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  text-align: inherit;
+}
+.numeric .sortButton {
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+}
+/* The arrow sits in the cell's padding, so it takes no width of its own. */
+.arrow {
+  display: inline-flex;
+  margin-right: -17px;
+}
+.numeric .arrow {
+  margin-right: 0;
+  margin-left: -17px;
+}
+.sortButton:hover {
+  color: var(--ink);
+}
+.arrow {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.sortButton:hover .arrow,
+.sortButton:focus-visible .arrow,
+.active .arrow {
+  opacity: 1;
+}
+.active {
+  color: var(--ink);
+}
+.plainHeader {
+  padding: 14px 10px;
+  display: block;
+}
+.table td {
+  padding: 0 10px;
+  height: 52px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.row {
+  cursor: pointer;
+}
+.row:hover td {
+  background: var(--bg);
+}
+.numeric {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.actionsCell {
+  width: 1%;
+  text-align: right;
+  padding-right: 12px !important;
+  white-space: nowrap;
+}
+.actions {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0.35;
+  transition: opacity 120ms ease;
+}
+.row:hover .actions,
+.actions:focus-within {
+  opacity: 1;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.pager {
+  display: flex;
+  gap: 8px;
+}
+.primaryLink {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.primaryLink:hover {
+  text-decoration: underline;
+}
+
+/* Columns that matter less are hidden on narrower screens (G4). */
+@media (max-width: 1279px) {
+  .optional {
+    display: none;
+  }
+}

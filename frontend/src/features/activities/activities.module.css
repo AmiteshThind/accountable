@@ -1,0 +1,117 @@
+.logBox {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.types {
+  display: flex;
+  gap: 6px;
+}
+.typeButton {
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink-muted);
+  font: 500 13px var(--sans);
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.typeButton[aria-pressed="true"] {
+  background: var(--midnight);
+  color: #fff;
+}
+.logBox textarea,
+.logBox input {
+  background: var(--panel);
+}
+.logRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+}
+.entry {
+  display: flex;
+  gap: 14px;
+  padding: 10px 0;
+  position: relative;
+}
+.entryBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.meta a {
+  text-decoration: none;
+}
+.entryActions {
+  display: flex;
+  gap: 2px;
+  opacity: 0.4;
+  align-self: flex-start;
+}
+.entry:hover .entryActions,
+.entryActions:focus-within {
+  opacity: 1;
+}
+.followUp {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 4px 10px;
+  align-self: flex-start;
+}
+.followUp input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary-strong);
+  margin: 0;
+}
+.overdue {
+  background: rgb(239 71 111 / 10%);
+  color: var(--alert-text);
+}
+.doneText {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}

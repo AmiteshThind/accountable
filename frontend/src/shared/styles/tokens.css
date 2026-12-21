@@ -1,0 +1,53 @@
+/* Colors, type, spacing and shadows from the spec's visual language (option D). */
+:root {
+  --bg: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: rgb(7 59 76 / 72%);
+  --ink-faint: rgb(7 59 76 / 45%);
+  --line: rgb(7 59 76 / 8%);
+  --track: #e4ebed;
+  --mist: #cdd8db;
+  --midnight: #073b4c;
+
+  --primary: #06d6a0;
+  --primary-strong: #05b386;
+  --primary-text: #04795b;
+  --secondary: #ffc145;
+  --secondary-text: #8f5f00;
+  --tertiary: #f78c6b;
+  --tertiary-text: #b5482a;
+  --info: #118ab2;
+  --info-text: #0d6e8e;
+  --alert: #ef476f;
+  --alert-text: #c42850;
+  --neutral: #9aaeb5;
+  --neutral-text: #4a636c;
+
+  /* Stage colors (Decision 1) */
+  --stage-new: var(--info);
+  --stage-new-text: var(--info-text);
+  --stage-qualified: var(--secondary);
+  --stage-qualified-text: var(--secondary-text);
+  --stage-proposal: var(--tertiary);
+  --stage-proposal-text: var(--tertiary-text);
+  --stage-negotiation: var(--midnight);
+  --stage-negotiation-text: var(--midnight);
+  --stage-won: var(--primary);
+  --stage-won-text: var(--primary-text);
+  --stage-lost: var(--neutral);
+  --stage-lost-text: var(--neutral-text);
+
+  --shadow: 0 1px 2px rgb(7 59 76 / 6%), 0 4px 16px rgb(7 59 76 / 4%);
+  --shadow-lift: 0 2px 4px rgb(7 59 76 / 10%), 0 12px 32px rgb(7 59 76 / 16%);
+
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --gap: 24px;
+  --sidebar: 240px;
+}

@@ -1,0 +1,35 @@
+.track {
+  display: inline-flex;
+  background: var(--bg);
+  border-radius: var(--radius-control);
+  padding: 3px;
+  gap: 2px;
+}
+.onPanel {
+  background: var(--track);
+}
+.option {
+  border: 0;
+  background: none;
+  font: 500 13px var(--sans);
+  color: var(--ink-muted);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.option:hover {
+  color: var(--ink);
+}
+.selected,
+.selected:hover {
+  background: var(--midnight);
+  color: #fff;
+}
+.count {
+  font-family: var(--mono);
+  font-size: 12px;
+}

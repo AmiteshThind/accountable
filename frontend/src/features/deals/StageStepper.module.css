@@ -1,0 +1,58 @@
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.steps,
+.closed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.step {
+  border: 0;
+  background: var(--bg);
+  color: var(--ink-muted);
+  font: 500 13px var(--sans);
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.step:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--track);
+}
+.step:disabled {
+  cursor: default;
+}
+.done {
+  color: var(--ink);
+}
+.current {
+  background: var(--midnight);
+  color: #fff;
+}
+.current:hover:not(:disabled) {
+  background: var(--midnight);
+  color: #fff;
+}
+.wonCurrent {
+  background: var(--primary);
+  color: var(--midnight);
+}
+.lostCurrent {
+  background: var(--neutral-text);
+  color: #fff;
+}
+.chevron {
+  color: var(--ink-faint);
+}
