@@ -113,6 +113,31 @@ Each requirement has an ID so tests and reviews can refer to it.
 - **S4** Realistic made-up names, companies, amounts ($2,000–$250,000) and activity notes. All dates are relative to the day the seed runs (Decision 10).
 - **S5** The database is seeded the first time the app starts with no database file, and again on `npm run seed`.
 
+### Local security
+
+There's no sign-in in the MVP, so these rules protect the data from other websites open in the same browser, and from harmful text saved in records. Rules that only matter once the app is deployed, such as sign-in and rate limits, are left for the deployment intent.
+
+- **X1** The backend and the Vite dev server listen on `127.0.0.1` only. The backend refuses to start on any other address unless `ACCOUNTABLE_ALLOW_REMOTE=1` is set on purpose.
+- **X2** Requests whose `Host` header isn't `localhost` or `127.0.0.1` (with any port) are refused with 400. This blocks DNS rebinding.
+- **X3** No CORS headers are sent. Every request that writes (POST, PATCH, DELETE with a body) must be `application/json`, or it's refused with 415. Together these stop other websites from changing data.
+- **X4** Request bodies over 1 MB are refused with 413. Text fields have maximum lengths, and longer values are refused with 422:
+  - name 200, email 254, phone 50, job title 200, industry 100
+  - website 2,048
+  - notes and descriptions 5,000
+  - values up to $1,000,000,000
+- **X5** Websites must use `http` or `https`. Links to them open in a new tab with `rel="noopener noreferrer"`, and any other scheme is never made into a link.
+- **X6** Text from records is always shown as text, never as HTML. Raw HTML rendering (`dangerouslySetInnerHTML`) isn't used anywhere, and the linter enforces it.
+- **X7** Every reply carries these headers:
+  - `Content-Security-Policy` allowing only the app's own scripts, styles, fonts and API, with no outside origins and `frame-ancestors 'none'`
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy: no-referrer`
+
+  In development, the CSP adds only what Vite's hot reload needs.
+- **X8** Error replies give a plain message and never a stack trace, SQL or file path.
+- **X9** All SQL goes through SQLAlchemy Core with bound values. There's no raw SQL, and no SQL is built from text.
+- **X10** The app makes no requests to the internet: fonts and every other asset are bundled.
+- **X11** `npm test` fails on high-severity issues from `npm audit` or `pip-audit`.
+
 ## Design
 
 The chosen design is **option D** in `docs/mockups/`: `option-d-dashboard.png` (the Revenue won view), `option-d-dashboard-deals.png` (the Deals won and lost view) and `option-d-pipeline.png`. Build to those screenshots and this section. Where they differ, this section wins. Options A to C are earlier options, kept for reference.

@@ -1,0 +1,39 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.alert {
+  background: rgb(239 71 111 / 16%);
+  color: var(--alert-text);
+}
+.info {
+  background: rgb(17 138 178 / 16%);
+  color: var(--info-text);
+}
+.primary {
+  background: rgb(6 214 160 / 18%);
+  color: var(--primary-text);
+}
+.secondary {
+  background: rgb(255 193 69 / 22%);
+  color: var(--secondary-text);
+}
+.tertiary {
+  background: rgb(247 140 107 / 18%);
+  color: var(--tertiary-text);
+}
+.midnight {
+  background: rgb(7 59 76 / 10%);
+  color: var(--ink);
+}
+.neutral {
+  background: rgb(154 174 181 / 22%);
+  color: var(--neutral-text);
+}

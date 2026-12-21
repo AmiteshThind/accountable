@@ -1,0 +1,230 @@
+.greeting {
+  font: italic 400 36px/1.1 var(--serif);
+  margin-bottom: 6px;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+}
+.kpiValue {
+  font: 600 28px var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  margin: 8px 0 4px;
+  white-space: nowrap;
+}
+.kpiContext {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.up {
+  color: var(--primary-text);
+}
+.down {
+  color: var(--alert-text);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.rowEven {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.panelHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.hint {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 14px 0 12px;
+  flex-wrap: wrap;
+}
+.totalValue {
+  font: 600 22px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.legend {
+  margin-left: auto;
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  list-style: none;
+  padding: 0;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart {
+  height: 280px;
+}
+.tooltip {
+  background: var(--midnight);
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: var(--shadow-lift);
+}
+.tooltipLabel {
+  color: var(--mist);
+  font-size: 11px;
+}
+.tooltipValue {
+  font: 600 13px var(--mono);
+}
+.funnelRow {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 130px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.funnelRow:hover {
+  background: var(--bg);
+}
+.funnelName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.funnelName :global(.mono) {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.track {
+  position: relative;
+  height: 28px;
+  background: var(--bg);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.funnelRow:hover .track {
+  background: var(--track);
+}
+.fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 8px;
+}
+.funnelValue {
+  text-align: right;
+  font: 400 13px/1.3 var(--mono);
+  display: flex;
+  flex-direction: column;
+}
+.funnelValue b {
+  font-weight: 600;
+}
+.funnelValue span {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.funnelTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.funnelTotal :global(.label) {
+  font-family: var(--sans);
+}
+.groupLabel {
+  margin: 14px 0 4px;
+}
+.groupLabel:first-of-type {
+  margin-top: 16px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.item:last-child {
+  border-bottom: 0;
+}
+.check {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--primary-strong);
+  flex: none;
+  cursor: pointer;
+}
+.itemMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.itemTitle {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.itemLink {
+  font-size: 13px;
+  text-decoration: none;
+}
+.itemLink:hover {
+  text-decoration: underline;
+}
+.itemSide {
+  font: 400 12px var(--mono);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+}
+.overdueDate {
+  color: var(--alert-text);
+}
+@media (max-width: 1180px) {
+  .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .row,
+  .rowEven {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

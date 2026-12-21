@@ -1,0 +1,248 @@
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 24px;
+}
+.figureValue {
+  font: 600 22px var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.figureSub {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.board {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  align-items: flex-start;
+}
+.column {
+  background: var(--track);
+  border-radius: var(--radius-panel);
+  padding: 14px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 230px;
+  max-height: calc(100vh - 290px);
+  min-height: 240px;
+  transition: box-shadow 120ms ease;
+}
+.closedColumn {
+  flex: 0 0 190px;
+  min-width: 190px;
+}
+.over {
+  box-shadow: inset 0 0 0 2px var(--info);
+}
+.collapsed {
+  flex: 0 0 56px;
+  min-width: 56px;
+  padding: 12px 6px;
+  align-items: center;
+  cursor: default;
+}
+.verticalLabel {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  margin-top: 8px;
+  white-space: nowrap;
+}
+.verticalLabel :global(.mono) {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 4px;
+}
+.headTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stageName {
+  font-weight: 600;
+  font-size: 15px;
+}
+.count {
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 0 8px;
+  font: 500 12px/20px var(--mono);
+  white-space: nowrap;
+}
+.usual {
+  margin-left: auto;
+  font: 500 12px var(--mono);
+  color: var(--ink-muted);
+}
+.collapseButton {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.collapseButton:hover {
+  background: rgb(255 255 255 / 60%);
+  color: var(--ink);
+}
+.headTotals {
+  font: 400 12px var(--mono);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.headTotals :global(.muted) {
+  color: var(--ink-muted);
+}
+.totalWord {
+  font-family: var(--sans);
+}
+.stageBar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 70%);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.stageBar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 60px;
+  flex: 1;
+}
+.card {
+  background: var(--panel);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.card:hover {
+  box-shadow: 0 1px 2px rgb(7 59 76 / 8%), 0 6px 20px rgb(7 59 76 / 10%);
+}
+.placeholder {
+  opacity: 0.35;
+  box-shadow: none;
+  outline: 2px dashed rgb(7 59 76 / 25%);
+  outline-offset: -2px;
+}
+.lifted {
+  transform: rotate(2.5deg);
+  box-shadow: var(--shadow-lift);
+  cursor: grabbing;
+}
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cardName {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cardName:hover {
+  text-decoration: underline;
+}
+.cardOrg {
+  color: var(--ink-muted);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardValue {
+  font: 600 16px var(--mono);
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg);
+  overflow: hidden;
+  margin: 6px 0 4px;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.cardFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 400 11.5px var(--mono);
+  color: var(--ink);
+}
+.footFigures {
+  /* Wraps in narrow columns (Won, Lost) rather than hiding the money. */
+  min-width: 0;
+}
+.lateDate {
+  white-space: nowrap;
+}
+.cardFoot .date {
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.cardFoot .lateDate {
+  color: var(--alert-text);
+}
+.emptyColumn {
+  color: var(--ink-muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 18px 8px;
+  border: 1.5px dashed rgb(7 59 76 / 15%);
+  border-radius: var(--radius-card);
+}
+@media (max-width: 1180px) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

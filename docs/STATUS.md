@@ -1,8 +1,87 @@
-The project has not yet started.
+# Status
 
-- 2026-12-21: `docs/intent.md` refined after a scope interview. It now covers delete rules, stage probabilities, required fields, Won/Lost on the board, shared timelines, the dashboard time range, date and money formats, and expected data size.
-- 2026-12-21: `docs/spec.md` written: requirements, visual and screen design, technical design and test plan, with open concerns at the top.
-- 2026-12-21: the spec's concerns were agreed and recorded as decisions in `docs/spec.md`; the ones that change behavior were added to `docs/intent.md`.
-- 2026-12-21: four design options (A–D) for the dashboard and pipeline mocked up in `docs/mockups/`, each as HTML with a Playwright screenshot beside it.
-  Option D (chosen direction): option A's dashboard with one trend chart that switches between revenue won and deals won and lost, and option C's pipeline.
-- 2026-12-21: `docs/spec.md` updated to option D: the switchable trend chart (H2, H3), the pipeline filter and figures (B3, B9, B10), and the dashboard and pipeline design.
+The MVP is built. Phases P0–P10 of `docs/plan.md` are done, and `npm test` passes. Not done yet: the check by hand on Windows (P10 step 4), and nothing has been committed.
+
+## How to run Accountable
+
+You need three things installed:
+- **Node.js 24 or later**, which includes npm
+- **uv**, from https://docs.astral.sh/uv/. It installs Python 3.12 by itself if you don't have it.
+- **Google Chrome**, for the end-to-end tests
+
+The first time only, from the repo folder:
+
+```
+npm install
+uv sync
+```
+
+Then start the app:
+
+```
+npm run dev
+```
+
+Open http://127.0.0.1:5173 in your browser. It opens on the dashboard. The API runs at http://127.0.0.1:8765, and the page reaches it through `/api`. Press Ctrl+C to stop both.
+
+The data lives in `data/accountable.db`. The first start fills a new database with sample data. To change where it's kept, set `ACCOUNTABLE_DB`. The ports can be changed with `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT`. Both servers only accept connections from this computer.
+
+### Other commands
+
+| Command | What it does |
+|---|---|
+| `npm run seed` | Resets the database to the sample data (it deletes your changes) |
+| `npm test` | Runs every check in order, and stops at the first one that fails: lint, type checks, audits, pytest, Vitest, then Playwright |
+| `npm run lint` | ESLint, Ruff, and Ruff's format check |
+| `npm run typecheck` | TypeScript (app and e2e) and Pyright |
+| `npm run audit` | `npm audit` and `pip-audit`, failing on high-severity issues |
+| `npm run test:api`, `test:web`, `test:e2e` | One test suite on its own |
+
+The end-to-end tests start their own servers on ports 8791 and 5191, against a fresh sample database in the system's temp folder, so they never touch your data. They use the production build with its strict Content-Security-Policy.
+
+## Progress
+
+| Phase | State |
+|---|---|
+| P0 Tooling and commands | Done |
+| P1 Quality checks and test set-up | Done |
+| P2 Backend core and local security | Done |
+| P3 Backend records and rules | Done |
+| P4 Backend activities, timelines, deletes and moves | Done |
+| P5 Sample data | Done |
+| P6 Frontend shell and UI kit | Done |
+| P7 Organizations, contacts and deals | Done |
+| P8 Pipeline | Done |
+| P9 Dashboard | Done |
+| P10 Prove it | Done, except the Windows check |
+
+### Test results
+
+- **pytest:** 208 tests. Coverage of `backend/domain` and `backend/features` is 98% (the minimum is 90%).
+- **Vitest:** 96 tests. Coverage of `src/domain` and `src/shared/lib` is 99% (the minimum is 80%).
+- **Playwright:** 57 tests in Chrome, covering success criteria 1–6, security, the keyboard, 1024px layout and performance. Every test fails on a browser console error and runs an axe accessibility check on each page it opens.
+- **Performance:** with about 1,000 extra records of each kind, every table, the pipeline and the dashboard load and respond in under a second.
+- ESLint, Ruff, TypeScript and Pyright are clean, and the audits find no high-severity issues.
+
+### Notes from building
+
+- **Accessibility fixes found by axe:** muted text was a little too light (raised to 72% ink, at least 4.7:1 everywhere), as was the Lost badge. Funnel links and pipeline cards no longer use labels that hide their visible text. The not-found page now has a heading.
+- **Focus after dialogs:** the dialogs open without a Radix trigger, so they now remember what had focus and return focus to it when they close.
+- **Keyboard moves on the board:** dnd-kit's helper treated a card slightly to the right in the same column as "to the right". Left and Right now jump to the neighbouring column at the same height.
+- **Deleting from a record page** no longer asks the server for the deleted record again (which caused a 404 in the console).
+- **Tables at 1024px:** less important columns (main contact and expected on Deals, job title and phone on Contacts) hide below 1280px, and the table scrolls inside its panel if it still needs to.
+- **Sample data:** the random seed is 7, chosen because its numbers look more realistic on the dashboard.
+- **"Today":** the e2e tests use this computer's real date for both the seed and the browser, so a run that crosses midnight could fail. Every other test pins the date.
+- **Checked by eye in Chrome** at 1440px and 1024px: dashboard, pipeline, deals and a deal page against mockup D, with no console errors. At 1440px the board scrolls sideways to show Lost. In the mockup, which is 1680px wide, all six columns fit.
+- **Not checked:** Windows and Linux.
+
+## History
+
+- 2026-12-21: `docs/intent.md` refined after a scope interview.
+- 2026-12-21: `docs/spec.md` written, then updated with the agreed decisions, design option D and the local security requirements (X1–X11).
+- 2026-12-21: four design options mocked up in `docs/mockups/`. Option D was chosen: option A's dashboard with a switchable trend chart, and option C's pipeline.
+- 2026-12-21: `docs/plan.md` written: 11 phases (P0–P10), risks and proof.
+- 2026-12-21: P0 done.
+- 2026-12-21: P1–P10 built and tested (not committed). Windows check still to do.
+- 2026-12-21: `npm test` checked: it runs lint, typecheck, audit, backend and frontend unit tests and the e2e tests, and fails if any fail. A stray `.only` now fails the run in Vitest and Playwright. Testing section added to `AGENTS.md`. All pass: 208 pytest, 96 Vitest, 57 Playwright.
+- 2026-12-21: compared the running app with the option D mockups in Playwright and fixed the differences. Four CSS-module rules never applied because they targeted global classes (`.mono`, `.muted`, `.count`) without `:global()`: the funnel counts, the "total" word on the Won and Lost columns, the closed-column vertical labels and the record-page section counts. Also fixed: "Open total" now uses the label font, Won and Lost card footers wrap instead of cutting off money, sidebar icons and footer text match the mockup, "Upcoming" has no count, and the seed varies won and lost deals by month (still 60 deals) so the trend chart has a shape. `npm test` passes.
