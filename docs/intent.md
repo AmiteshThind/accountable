@@ -10,7 +10,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 
 ### Five sections
 
-- **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month over the last 12 months, the open pipeline and its expected revenue (each deal's value times its probability of close), a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. It should be visually stunning, with at least a line chart, a bar chart and a visual of the pipeline. Which figures each one shows, and how, is the designer's call.
+- **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month over the last 12 months, the open pipeline and its expected revenue (each deal's value times its probability of close), a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up (due within the next 14 days) or overdue (not done, and due before today). It should be visually stunning, with at least a line chart, a bar chart and a visual of the pipeline. Which figures each one shows, and how, is the designer's call.
 - **Organizations**: the companies we do business with. Open one to see its contacts and deals.
 - **Contacts**: the people we deal with, including leads and customers, with a filter by status. Open one to see their organization and a timeline of everything that has happened with them.
 - **Deals**: the potential sales, with each one's stage, value and close date. Open one to see its details and its timeline. A deal still open after its expected close date stands out, in the table and on its pipeline card.
@@ -22,22 +22,22 @@ Every table has a search box, columns you can sort by clicking their headings, a
 - Deleting a **contact** also deletes the activities logged on them. Their deals stay, with no main contact.
 - Deleting a **deal** also deletes the activities logged on it.
 
-From any contact or deal you can log an activity (a note, call or email) and give it a follow-up date. A follow-up shows on the dashboard as a task until it's marked done. Activities can be edited and deleted too. An activity logged on a deal also shows in the timeline of the deal's main contact, so a contact's page shows the full history with them. When a deal moves to another stage, including Won or Lost, an entry such as "Moved from Proposal to Negotiation" appears in its timeline and in the dashboard's recent activity by itself.
+From any contact or deal you can log an activity (a note, call or email) and give it a follow-up date. A follow-up shows on the dashboard as a task until it's marked done. Activities can be edited and deleted too. An activity logged on a deal also shows in the timeline of the deal's main contact, so a contact's page shows the full history with them. When a deal moves to another stage, including Won or Lost, an entry such as "Moved from Proposal to Negotiation" appears in its timeline and in the dashboard's recent activity by itself. These stage-change entries can't be edited or deleted by hand; they go when their deal is deleted.
 
 ### Four kinds of record
 
 - **Organization**: a company we do business with. Name, website, industry and notes. An organization has many contacts and many deals.
-- **Contact**: a person we deal with. Name, email, phone, job title, the organization they belong to, and a status (lead, qualified or customer). Only the name is required; a contact can have no organization. A lead is a contact with the lead status, so there's no separate list of leads.
-- **Deal**: a potential sale. Name, the organization and the main contact it is with, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. Name, organization and stage are required; the value starts at $0 and the main contact is optional. Each stage has a usual probability of close: New 10%, Qualified 20%, Proposal 40%, Negotiation 70%, Won 100%, Lost 0%. A deal takes its new stage's probability when it moves; a probability set by hand is kept until the stage changes.
+- **Contact**: a person we deal with. Name, email, phone, job title, the organization they belong to, and a status (lead, qualified or customer). Only the name is required; a contact can have no organization. A lead is a contact with the lead status, so there's no separate list of leads. Status only changes when someone edits it; winning a deal doesn't make its contact a customer.
+- **Deal**: a potential sale. Name, the organization and the main contact it is with, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. Name, organization and stage are required; the value starts at $0 and the main contact is optional. The main contact is chosen from the deal's organization's contacts. When a deal moves to Won or Lost, its close date becomes today, so its revenue counts in the right month; it can still be changed by hand. Each stage has a usual probability of close: New 10%, Qualified 20%, Proposal 40%, Negotiation 70%, Won 100%, Lost 0%. A deal takes its new stage's probability when it moves; a probability set by hand is kept until the stage changes.
 - **Activity**: something that happened, or needs to happen, with a contact or deal. Type (note, call or email), the contact or deal it relates to, a description and when it happened, and optionally a follow-up date and whether it's done.
 
 ### Sample data
 
-Accountable comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past 12 months, so every month on the dashboard's charts has data, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue.
+Accountable comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past 12 months, so every month on the dashboard's charts has data, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue. All its dates are set relative to the day it's loaded, so it never looks out of date.
 
 ### Look and feel
 
-The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
+The look follows Accountable's brand guidelines, which take priority over any general design guidance. Where the brand's colors would clash with meaning or fail accessibility contrast, `docs/spec.md` records the agreed adjustment. The MVP is light mode, designed for a laptop or desktop screen.
 
 ## Affected users and systems
 
@@ -47,7 +47,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 ## Constraints
 
 - The technology in `docs/TECH_STACK.md`.
-- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
+- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use, including its fonts.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
 - Dates are shown in US format (Dec 21, 2026), in the computer's local time zone. Money is shown in US dollars with no cents ($12,500).
