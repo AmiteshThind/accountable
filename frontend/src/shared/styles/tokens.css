@@ -1,17 +1,46 @@
-/* Colors, type, spacing and shadows from the spec's visual language (option D). */
+/* Every color in the app, plus type, spacing and shadows (spec: Visual language).
+   Components use only these tokens, so dark mode only changes values here. */
 :root {
+  color-scheme: light;
+
+  /* Brand constants, the same in both modes */
+  --midnight: #073b4c;
+  --mist: #cdd8db;
+
+  /* Surfaces */
   --bg: #f0f4f5;
   --panel: #ffffff;
+  --raised: #ffffff;
+  --track: #e4ebed;
+  --track-raised: rgb(255 255 255 / 70%);
+  --track-hover: rgb(255 255 255 / 60%);
+  --overlay: rgb(7 59 76 / 35%);
+
+  /* Ink and lines */
   --ink: #073b4c;
   --ink-muted: rgb(7 59 76 / 72%);
   --ink-faint: rgb(7 59 76 / 45%);
+  --ink-tint: rgb(7 59 76 / 10%);
   --line: rgb(7 59 76 / 8%);
-  --track: #e4ebed;
-  --mist: #cdd8db;
-  --midnight: #073b4c;
+  --line-strong: rgb(7 59 76 / 15%);
+  --line-placeholder: rgb(7 59 76 / 25%);
 
+  /* Inverse: the chosen segment, tooltips, toasts and the current step */
+  --inverse: #073b4c;
+  --inverse-ink: #ffffff;
+  --inverse-ink-muted: var(--mist);
+
+  /* Sidebar: Midnight in both modes (Decision 15) */
+  --nav-bg: var(--midnight);
+  --nav-ink: var(--mist);
+  --nav-ink-strong: #ffffff;
+  --nav-ink-muted: rgb(205 216 219 / 75%);
+  --nav-hover: rgb(205 216 219 / 10%);
+
+  /* Brand colors and their text shades */
   --primary: #06d6a0;
   --primary-strong: #05b386;
+  --on-primary: var(--midnight);
   --primary-text: #04795b;
   --secondary: #ffc145;
   --secondary-text: #8f5f00;
@@ -23,6 +52,29 @@
   --alert-text: #c42850;
   --neutral: #9aaeb5;
   --neutral-text: #4a636c;
+  --negotiation: #073b4c;
+
+  /* Solid fills under white text, the same in both modes */
+  --danger: #c42850;
+  --danger-strong: #a81f42;
+  --lost-strong: #4a636c;
+  --on-strong: #ffffff;
+
+  /* Tints behind badges, chips and messages */
+  --alert-wash: rgb(239 71 111 / 10%);
+  --alert-hover: rgb(239 71 111 / 12%);
+  --alert-tint: rgb(239 71 111 / 16%);
+  --info-tint: rgb(17 138 178 / 16%);
+  --primary-tint: rgb(6 214 160 / 18%);
+  --secondary-tint: rgb(255 193 69 / 22%);
+  --tertiary-tint: rgb(247 140 107 / 18%);
+  --neutral-tint: rgb(154 174 181 / 22%);
+  --negotiation-tint: rgb(7 59 76 / 10%);
+
+  /* Charts */
+  --chart-axis: rgb(7 59 76 / 60%);
+  --chart-cursor: rgb(7 59 76 / 20%);
+  --chart-cursor-fill: rgb(7 59 76 / 5%);
 
   /* Stage colors (Decision 1) */
   --stage-new: var(--info);
@@ -31,14 +83,15 @@
   --stage-qualified-text: var(--secondary-text);
   --stage-proposal: var(--tertiary);
   --stage-proposal-text: var(--tertiary-text);
-  --stage-negotiation: var(--midnight);
-  --stage-negotiation-text: var(--midnight);
+  --stage-negotiation: var(--negotiation);
+  --stage-negotiation-text: var(--negotiation);
   --stage-won: var(--primary);
   --stage-won-text: var(--primary-text);
   --stage-lost: var(--neutral);
   --stage-lost-text: var(--neutral-text);
 
   --shadow: 0 1px 2px rgb(7 59 76 / 6%), 0 4px 16px rgb(7 59 76 / 4%);
+  --shadow-hover: 0 1px 2px rgb(7 59 76 / 8%), 0 6px 20px rgb(7 59 76 / 10%);
   --shadow-lift: 0 2px 4px rgb(7 59 76 / 10%), 0 12px 32px rgb(7 59 76 / 16%);
 
   --sans: "Instrument Sans", system-ui, sans-serif;
@@ -50,4 +103,46 @@
   --radius-control: 8px;
   --gap: 24px;
   --sidebar: 240px;
+}
+
+/* Dark mode (G8). Text shades are at least 4.5:1 on black panels, the page and their tints (Decision 16). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #04232e;
+  --panel: #000000;
+  --raised: #123844;
+  --track: #0b2f3b;
+  --track-raised: rgb(205 216 219 / 10%);
+  --track-hover: rgb(205 216 219 / 14%);
+  --overlay: rgb(0 0 0 / 60%);
+
+  --ink: #cdd8db;
+  --ink-muted: rgb(205 216 219 / 72%);
+  --ink-faint: rgb(205 216 219 / 45%);
+  --ink-tint: rgb(205 216 219 / 12%);
+  --line: rgb(205 216 219 / 12%);
+  --line-strong: rgb(205 216 219 / 22%);
+  --line-placeholder: rgb(205 216 219 / 35%);
+
+  --inverse: #cdd8db;
+  --inverse-ink: #000000;
+  --inverse-ink-muted: rgb(0 0 0 / 70%);
+
+  --primary-text: #06d6a0;
+  --secondary-text: #ffc145;
+  --tertiary-text: #f78c6b;
+  --info-text: #4db8dc;
+  --alert-text: #f4708f;
+  --neutral-text: #9aaeb5;
+  --negotiation: #5b97ac;
+  --negotiation-tint: rgb(91 151 172 / 18%);
+
+  --chart-axis: rgb(205 216 219 / 60%);
+  --chart-cursor: rgb(205 216 219 / 25%);
+  --chart-cursor-fill: rgb(205 216 219 / 6%);
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
+  --shadow-hover: 0 1px 2px rgb(0 0 0 / 45%), 0 6px 20px rgb(0 0 0 / 40%);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 50%), 0 12px 32px rgb(0 0 0 / 50%);
 }

@@ -37,7 +37,7 @@ export function StageStepper({ stage, onChange, busy }: StageStepperProps) {
                   ) : (
                     <span
                       className="dot"
-                      style={{ background: current ? "#fff" : stageColor(s) }}
+                      style={{ background: current ? "var(--inverse-ink)" : stageColor(s) }}
                       aria-hidden="true"
                     />
                   )}

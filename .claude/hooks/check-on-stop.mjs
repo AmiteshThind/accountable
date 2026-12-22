@@ -8,7 +8,8 @@ const input = JSON.parse(readFileSync(0, "utf8") || "{}");
 if (input.stop_hook_active) process.exit(0);
 
 const run = spawnSync("npm", ["run", "check:quick"], {
-  cwd: input.cwd || process.cwd(),
+  // The project root, not the shell's current folder: check:quick only exists at the root.
+  cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd(),
   encoding: "utf8",
   shell: process.platform === "win32",
   maxBuffer: 64 * 1024 * 1024,

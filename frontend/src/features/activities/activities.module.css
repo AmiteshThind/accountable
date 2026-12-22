@@ -14,7 +14,7 @@
 .typeButton {
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--panel);
+  background: var(--raised);
   color: var(--ink-muted);
   font: 500 13px var(--sans);
   padding: 6px 12px;
@@ -25,8 +25,8 @@
   box-shadow: var(--shadow);
 }
 .typeButton[aria-pressed="true"] {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--inverse-ink);
 }
 .logBox textarea,
 .logBox input {
@@ -108,7 +108,7 @@
   margin: 0;
 }
 .overdue {
-  background: rgb(239 71 111 / 10%);
+  background: var(--alert-wash);
   color: var(--alert-text);
 }
 .doneText {

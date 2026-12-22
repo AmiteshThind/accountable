@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgb(7 59 76 / 35%);
+  background: var(--overlay);
   z-index: 40;
   animation: fade 120ms ease;
 }
@@ -37,7 +37,7 @@
   margin-top: 8px;
 }
 .confirm {
-  background: rgb(239 71 111 / 10%);
+  background: var(--alert-wash);
   border-radius: 12px;
   padding: 14px 16px;
   margin-bottom: 16px;

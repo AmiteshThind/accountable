@@ -38,20 +38,20 @@
   color: var(--ink);
 }
 .current {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--inverse-ink);
 }
 .current:hover:not(:disabled) {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--inverse-ink);
 }
 .wonCurrent {
   background: var(--primary);
-  color: var(--midnight);
+  color: var(--on-primary);
 }
 .lostCurrent {
-  background: var(--neutral-text);
-  color: #fff;
+  background: var(--lost-strong);
+  color: var(--on-strong);
 }
 .chevron {
   color: var(--ink-faint);

@@ -18,6 +18,10 @@ When a change alters what the product does, update `docs/spec.md` in the same ch
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+The check by hand in `docs/spec.md`'s Testing section needs a person, and screenshots don't replace it. When a change that touches the UI passes every other check, don't call it done: give the person a short list of the screens and actions to try, and note in `docs/STATUS.md` that it waits on them.
+
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
+
 ## Checks
 
 `npm run check` is the full quality gate. Run it before you call a piece of work done, and fix every failure. It runs `npm run secrets` (gitleaks over the git history and the working tree, allowing only git-ignored files such as `.env`), then `npm test`.

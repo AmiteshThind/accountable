@@ -2,6 +2,8 @@
 
 The MVP is built. Phases P0–P10 of `docs/changes/mvp/plan.md` are done, and `npm test` passes. Not done yet: the check by hand on Windows (P10 step 4), and nothing has been committed.
 
+Dark mode is built on the `dark-mode` branch (`docs/changes/dark-mode/`), and `npm run check` passes. Not done yet: the check by hand in a real browser by a person, the review's findings, and the commits.
+
 ## How to run Accountable
 
 You need three things installed:
@@ -81,6 +83,15 @@ The end-to-end tests start their own servers on ports 8791 and 5191, against a f
 - **Checked by eye in Chrome** at 1440px and 1024px: dashboard, pipeline, deals and a deal page against mockup D, with no console errors. At 1440px the board scrolls sideways to show Lost. In the mockup, which is 1680px wide, all six columns fit.
 - **Not checked:** Windows and Linux.
 
+### Dark mode
+
+- **What it does:** a "Dark mode" switch at the foot of the sidebar (G8). Light is the default. The choice is kept in the browser under `accountable:theme`, and `frontend/public/theme.js` applies it before the first paint.
+- **Colours:** every colour is now a token in `frontend/src/shared/styles/tokens.css`, with dark values under `:root[data-theme="dark"]`. About 60 colour values that were spread across components moved into tokens. `tokens.test.ts` fails if a colour value appears anywhere else, or if a colour token that should change has no dark value.
+- **Light mode unchanged:** full-page screenshots of every section, taken before and after, differ only in timestamps, the new toggle and sub-pixel rounding (at most 1/255).
+- **Tests:** 15 new Vitest tests (the mode, the toggle, the token guard, and that every token the spec names exists) and 6 new Playwright tests (`e2e/specs/theme.spec.ts`). The Playwright tests cover the toggle, remembering the mode after a reload with no flash, every section, the keyboard, charts, tooltips, dialogs and toasts, and axe in dark mode on the dashboard and the pipeline.
+- **Found while building:** axe flagged the pipeline's "Add deal" buttons right after switching, because buttons fade their colour over 120ms. Once settled they pass, so the accessibility test loads the page again in dark mode before checking.
+- **Screenshots:** `docs/changes/dark-mode/`: dashboard and pipeline, light and dark.
+
 ## History
 
 - 2026-12-21: `docs/intent.md` (now `docs/changes/mvp/intent.md`) refined after a scope interview.
@@ -95,3 +106,5 @@ The end-to-end tests start their own servers on ports 8791 and 5191, against a f
 - 2026-12-22: `npm run check`, `check:quick` and `format` added. New checks: Prettier, a complexity limit of 15 (ESLint `complexity`, ruff `C901`), ty and gitleaks (`.gitleaks.toml` allows git-ignored files such as `.env`). Fixed what they found without loosening a rule: the frontend reformatted with Prettier; seven functions split up (deal and contact forms, the API client, website validation, the security middleware and the seed generator, whose output is unchanged); and two type errors ty found in `backend/domain/validation.py` and a stage test.
 - 2026-12-22: hooks added. A lefthook pre-commit hook (`lefthook.yml`) formats staged files, then runs lint, types and gitleaks on the staged changes. Claude Code hooks in `.claude/settings.json`: on stop, `npm run check:quick` (blocks once with the failure, then lets the agent stop), and before a tool, a block on editing `.env`.
 - 2026-12-22: CI added (`.github/workflows/ci.yml`): one `check` job on every push. It scans with gitleaks first, then installs Node 24 and uv and runs `npm run check` with the runner's Google Chrome, uploading the Playwright report (HTML, written only on CI) and traces if it fails. Not yet run on GitHub.
+- 2026-12-22: dark mode built (`docs/changes/dark-mode/`): colour tokens with dark values, the sidebar toggle, the pre-paint script, 11 Vitest and 6 Playwright tests, and screenshots. `docs/spec.md` updated. `npm run check` passes: 208 pytest, 110 Vitest, 63 Playwright. Not committed.
+- 2026-12-22: `docs/IMPROVE.md` followed for dark mode. Added a check that every token `docs/spec.md` names exists in `tokens.css`, an AGENTS.md rule that the check by hand goes to the person, and a fix so the stop hook runs from the project root. `IMPROVE.md` now keeps a "Seen once" list so the next round can tell when a mistake repeats. Not committed.
