@@ -29,6 +29,10 @@ Fix what a check finds without weakening its rule: no disabling, ignoring or rai
 
 Functions have a maximum cyclomatic complexity of 15 (ESLint's `complexity` rule and ruff's `C901`).
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push to any branch: gitleaks first, then `npm run check`. If it fails, the Playwright report is uploaded as an artifact.
+
 ## Hooks
 
 - **Git pre-commit** (`lefthook.yml`, installed by `npm install`): formats the staged files, then runs lint, type checks and gitleaks on the staged changes. It skips the tests to stay quick. Don't bypass it with `--no-verify`.
