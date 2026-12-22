@@ -353,6 +353,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 
 - FastAPI with Pydantic models, served by Uvicorn.
 - SQLAlchemy Core (no ORM, no raw SQL) on a SQLite file at `data/accountable.db`. The path can be changed with `ACCOUNTABLE_DB`, which the tests use. `PRAGMA foreign_keys = ON` runs on every connection (Decision 12).
+- Each request runs in one transaction, which is committed before its reply is sent, so a read straight after a write always sees the change (G2).
 - Tables are created on startup if missing, and the sample data is loaded if the database is new (S5).
 - All business rules (R1–R8, D1–D3) live in the backend, so the API can't be used to break them.
 

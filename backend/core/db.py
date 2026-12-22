@@ -2,9 +2,9 @@
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import Connection, Engine, create_engine, event
 
 
@@ -27,3 +27,8 @@ def get_conn(request: Request) -> Iterator[Connection]:
     engine: Engine = request.app.state.engine
     with engine.begin() as conn:
         yield conn
+
+
+# "function" scope ends the transaction before the reply is sent. FastAPI's default ends it
+# afterwards, so the browser's next read could arrive before the commit and miss the change (G2).
+Conn = Annotated[Connection, Depends(get_conn, scope="function")]
