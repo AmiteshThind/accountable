@@ -39,23 +39,43 @@ interface ContactFormProps {
 export function ContactForm({ open, onClose, contact, defaults }: ContactFormProps) {
   const form = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
-    defaultValues: {
-      name: contact?.name ?? "",
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: String(contact?.organization_id ?? defaults?.organization_id ?? ""),
-      status: contact?.status ?? "lead",
-    },
+    defaultValues: contactDefaults(contact, defaults),
   });
   return (
-    <Dialog open={open} onClose={onClose} title={contact ? "Edit contact" : "Add contact"} dirty={form.formState.isDirty}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={contact ? "Edit contact" : "Add contact"}
+      dirty={form.formState.isDirty}
+    >
       <Body form={form} contact={contact} onDone={onClose} />
     </Dialog>
   );
 }
 
-function Body({ form, contact, onDone }: { form: UseFormReturn<ContactValues>; contact?: Contact | undefined; onDone: () => void }) {
+function contactDefaults(
+  contact: Contact | undefined,
+  defaults: ContactFormProps["defaults"],
+): ContactValues {
+  return {
+    name: contact?.name ?? "",
+    email: contact?.email ?? "",
+    phone: contact?.phone ?? "",
+    job_title: contact?.job_title ?? "",
+    organization_id: String(contact?.organization_id ?? defaults?.organization_id ?? ""),
+    status: contact?.status ?? "lead",
+  };
+}
+
+function Body({
+  form,
+  contact,
+  onDone,
+}: {
+  form: UseFormReturn<ContactValues>;
+  contact?: Contact | undefined;
+  onDone: () => void;
+}) {
   const save = useSaveContact();
   const organizations = useOrganizations();
   const toast = useToast();
@@ -71,7 +91,9 @@ function Body({ form, contact, onDone }: { form: UseFormReturn<ContactValues>; c
       organization_id: values.organization_id ? Number(values.organization_id) : null,
       status: values.status,
     };
-    const body = contact ? Object.fromEntries(Object.entries(all).filter(([key]) => key in dirtyFields)) : all;
+    const body = contact
+      ? Object.fromEntries(Object.entries(all).filter(([key]) => key in dirtyFields))
+      : all;
     try {
       await save.mutateAsync({ ...(contact ? { id: contact.id } : {}), body });
       toast(contact ? "Contact saved" : "Contact added");
@@ -95,7 +117,11 @@ function Body({ form, contact, onDone }: { form: UseFormReturn<ContactValues>; c
       </FieldRow>
       <TextField label="Job title" error={errors.job_title?.message} {...form.register("job_title")} />
       <FieldRow>
-        <SelectField label="Organization" error={errors.organization_id?.message} {...form.register("organization_id")}>
+        <SelectField
+          label="Organization"
+          error={errors.organization_id?.message}
+          {...form.register("organization_id")}
+        >
           <option value="">No organization</option>
           {(organizations.data ?? []).map((org) => (
             <option key={org.id} value={org.id}>

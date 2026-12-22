@@ -26,8 +26,8 @@
 }
 .selected,
 .selected:hover {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--inverse-ink);
 }
 .count {
   font-family: var(--mono);

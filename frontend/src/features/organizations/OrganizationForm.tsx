@@ -44,8 +44,20 @@ export function OrganizationForm({ open, onClose, organization, onSaved }: Organ
     },
   });
   return (
-    <Dialog open={open} onClose={onClose} title={organization ? "Edit organization" : "Add organization"} dirty={form.formState.isDirty}>
-      <Body form={form} organization={organization} onDone={(saved) => { onSaved?.(saved); onClose(); }} />
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={organization ? "Edit organization" : "Add organization"}
+      dirty={form.formState.isDirty}
+    >
+      <Body
+        form={form}
+        organization={organization}
+        onDone={(saved) => {
+          onSaved?.(saved);
+          onClose();
+        }}
+      />
     </Dialog>
   );
 }
@@ -65,8 +77,15 @@ function Body({
   const { errors, dirtyFields } = form.formState;
 
   const submit = form.handleSubmit(async (values) => {
-    const all = { name: values.name, website: values.website || null, industry: values.industry || null, notes: values.notes || null };
-    const body = organization ? Object.fromEntries(Object.entries(all).filter(([key]) => key in dirtyFields)) : all;
+    const all = {
+      name: values.name,
+      website: values.website || null,
+      industry: values.industry || null,
+      notes: values.notes || null,
+    };
+    const body = organization
+      ? Object.fromEntries(Object.entries(all).filter(([key]) => key in dirtyFields))
+      : all;
     try {
       const saved = await save.mutateAsync({ ...(organization ? { id: organization.id } : {}), body });
       toast(organization ? "Organization saved" : "Organization added");
@@ -84,7 +103,12 @@ function Body({
   return (
     <form onSubmit={submit} noValidate style={{ display: "contents" }}>
       <TextField label="Name" required error={errors.name?.message} {...form.register("name")} />
-      <TextField label="Website" placeholder="example.com" error={errors.website?.message} {...form.register("website")} />
+      <TextField
+        label="Website"
+        placeholder="example.com"
+        error={errors.website?.message}
+        {...form.register("website")}
+      />
       <TextField label="Industry" error={errors.industry?.message} {...form.register("industry")} />
       <TextAreaField label="Notes" error={errors.notes?.message} {...form.register("notes")} />
       <FormError message={errors.root?.message ?? null} />

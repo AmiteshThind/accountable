@@ -1,0 +1,14 @@
+# gitleaks settings for `npm run secrets`.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Git-ignored local files and generated folders, which are never committed"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)(dist|coverage|test-results|playwright-report|data|htmlcov)/''',
+  '''(^|/)\.(ruff_cache|pytest_cache|hypothesis|playwright-mcp|git)/''',
+  '''(^|/)\.coverage$''',
+]

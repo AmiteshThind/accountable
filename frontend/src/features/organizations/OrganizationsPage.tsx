@@ -33,7 +33,11 @@ export function OrganizationsPage() {
       column.accessor("name", {
         header: "Name",
         cell: (info) => (
-          <Link to={`/organizations/${info.row.original.id}`} className={tableStyles.primaryLink} onClick={(e) => e.stopPropagation()}>
+          <Link
+            to={`/organizations/${info.row.original.id}`}
+            className={tableStyles.primaryLink}
+            onClick={(e) => e.stopPropagation()}
+          >
             {info.getValue()}
           </Link>
         ),
@@ -46,7 +50,11 @@ export function OrganizationsPage() {
       }),
       column.accessor("contact_count", { header: "Contacts", meta: { numeric: true } }),
       column.accessor("open_deal_count", { header: "Open deals", meta: { numeric: true } }),
-      column.accessor("open_value", { header: "Open value", meta: { numeric: true }, cell: (info) => formatMoney(info.getValue()) }),
+      column.accessor("open_value", {
+        header: "Open value",
+        meta: { numeric: true },
+        cell: (info) => formatMoney(info.getValue()),
+      }),
     ],
     [],
   );

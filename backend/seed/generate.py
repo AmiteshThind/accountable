@@ -66,69 +66,86 @@ def _ascii(text: str) -> str:
 
 def generate(today: date, now: datetime) -> Dataset:
     """`now` is a UTC timestamp without a time zone, as the database stores them."""
-    rng = random.Random(RANDOM_SEED)
-    data = Dataset()
+    builder = _Builder(today, now)
+    # The order matters: every step draws from the same random sequence.
+    builder.add_organizations()
+    builder.add_contacts()
+    builder.add_deals()
+    builder.add_stage_changes()
+    builder.add_follow_ups()
+    builder.add_recent_activities()
+    builder.add_older_activities()
+    return builder.data
 
-    def at(day: date, hour: int, minute: int = 0) -> datetime:
+
+class _Builder:
+    def __init__(self, today: date, now: datetime) -> None:
+        self.today = today
+        self.now = now
+        self.rng = random.Random(RANDOM_SEED)
+        self.data = Dataset()
+        self.contacts_by_org: dict[int, list[int]] = {}
+        self.deal_names: list[str] = []
+        self.positions: dict[str, float] = dict.fromkeys(STAGES, 0.0)
+        self.open_deals: list[dict[str, Any]] = []
+
+    def at(self, day: date, hour: int, minute: int = 0) -> datetime:
         stamp = datetime.combine(day, time(hour, minute))
-        return min(stamp, now - timedelta(minutes=5))
+        return min(stamp, self.now - timedelta(minutes=5))
 
-    def created(days_ago: int) -> datetime:
-        return now - timedelta(days=days_ago)
+    def created(self, days_ago: int) -> datetime:
+        return self.now - timedelta(days=days_ago)
 
-    # Organizations
-    for i, (name, industry, website, notes) in enumerate(sd.ORGANIZATIONS, start=1):
-        stamp = created(400 - i * 7)
-        data.organizations.append(
-            {
-                "id": i,
-                "name": name,
-                "industry": industry,
-                "website": f"https://{website}",
-                "notes": notes,
-                "created_at": stamp,
-                "updated_at": stamp,
-            }
-        )
+    def add_organizations(self) -> None:
+        for i, (name, industry, website, notes) in enumerate(sd.ORGANIZATIONS, start=1):
+            stamp = self.created(400 - i * 7)
+            self.data.organizations.append(
+                {
+                    "id": i,
+                    "name": name,
+                    "industry": industry,
+                    "website": f"https://{website}",
+                    "notes": notes,
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                }
+            )
 
-    # Contacts: three at each organization, at every status.
-    statuses = ["lead"] * 18 + ["qualified"] * 12 + ["customer"] * 15
-    rng.shuffle(statuses)
-    contacts_by_org: dict[int, list[int]] = {}
-    for i in range(45):
-        org = data.organizations[i // 3]
-        first, last = sd.FIRST_NAMES[i], sd.LAST_NAMES[(i * 7) % len(sd.LAST_NAMES)]
-        stamp = created(380 - i * 5)
-        contact_id = i + 1
-        data.contacts.append(
-            {
-                "id": contact_id,
-                "name": f"{first} {last}",
-                "email": f"{_ascii(first)}.{_ascii(last)}@{_domain(org['website'].removeprefix('https://'))}",
-                "phone": f"(555) {rng.randrange(200, 999)}-{rng.randrange(1000, 9999)}",
-                "job_title": sd.JOB_TITLES[(i * 4) % len(sd.JOB_TITLES)],
-                "organization_id": org["id"],
-                "status": statuses[i],
-                "created_at": stamp,
-                "updated_at": stamp,
-            }
-        )
-        contacts_by_org.setdefault(org["id"], []).append(contact_id)
+    def add_contacts(self) -> None:
+        """Three at each organization, at every status."""
+        rng = self.rng
+        statuses = ["lead"] * 18 + ["qualified"] * 12 + ["customer"] * 15
+        rng.shuffle(statuses)
+        for i in range(45):
+            org = self.data.organizations[i // 3]
+            first, last = sd.FIRST_NAMES[i], sd.LAST_NAMES[(i * 7) % len(sd.LAST_NAMES)]
+            stamp = self.created(380 - i * 5)
+            contact_id = i + 1
+            self.data.contacts.append(
+                {
+                    "id": contact_id,
+                    "name": f"{first} {last}",
+                    "email": f"{_ascii(first)}.{_ascii(last)}@{_domain(org['website'].removeprefix('https://'))}",
+                    "phone": f"(555) {rng.randrange(200, 999)}-{rng.randrange(1000, 9999)}",
+                    "job_title": sd.JOB_TITLES[(i * 4) % len(sd.JOB_TITLES)],
+                    "organization_id": org["id"],
+                    "status": statuses[i],
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                }
+            )
+            self.contacts_by_org.setdefault(org["id"], []).append(contact_id)
 
-    # Deals
-    names = list(sd.DEAL_NAMES)
-    rng.shuffle(names)
-    positions: dict[str, float] = dict.fromkeys(STAGES, 0.0)
-
-    def add_deal(stage: Stage, close_date: date | None) -> dict[str, Any]:
-        deal_id = len(data.deals) + 1
-        org_id = rng.randrange(1, len(data.organizations) + 1)
-        contact_id = rng.choice(contacts_by_org[org_id]) if rng.random() < 0.85 else None
-        positions[stage] += 1024.0
-        stamp = created(rng.randrange(10, 200))
+    def add_deal(self, stage: Stage, close_date: date | None) -> dict[str, Any]:
+        rng = self.rng
+        deal_id = len(self.data.deals) + 1
+        org_id = rng.randrange(1, len(self.data.organizations) + 1)
+        contact_id = rng.choice(self.contacts_by_org[org_id]) if rng.random() < 0.85 else None
+        self.positions[stage] += 1024.0
+        stamp = self.created(rng.randrange(10, 200))
         deal = {
             "id": deal_id,
-            "name": names[(deal_id - 1) % len(names)],
+            "name": self.deal_names[(deal_id - 1) % len(self.deal_names)],
             "organization_id": org_id,
             "contact_id": contact_id,
             "stage": stage,
@@ -136,120 +153,130 @@ def generate(today: date, now: datetime) -> Dataset:
             "probability": PROBABILITY[stage],
             "probability_manual": False,
             "close_date": close_date,
-            "position": positions[stage],
+            "position": self.positions[stage],
             "created_at": stamp,
             "updated_at": stamp,
         }
-        data.deals.append(deal)
+        self.data.deals.append(deal)
         return deal
 
-    this_month = today.replace(day=1)
-    for offset in range(12):
-        month = _add_months(this_month, -offset)
-        last_day = today.day if offset == 0 else calendar.monthrange(month.year, month.month)[1]
-        for stage, count in (("won", WON_BY_MONTH[offset]), ("lost", LOST_BY_MONTH[offset])):
-            for _ in range(count):
-                add_deal(stage, month.replace(day=rng.randint(1, last_day)))  # type: ignore[arg-type]
+    def add_deals(self) -> None:
+        rng, today = self.rng, self.today
+        self.deal_names = list(sd.DEAL_NAMES)
+        rng.shuffle(self.deal_names)
 
-    for stage, count in OPEN_COUNTS.items():
-        for i in range(count):
-            if (stage, i) in LATE_SLOTS:
-                close = today - timedelta(days=rng.randint(2, 20))
-            else:
-                close = today + timedelta(days=rng.randint(1, 120))
-            add_deal(stage, close)
-    # A couple of probabilities set by hand, as a salesperson would.
-    for deal in data.deals:
-        if deal["stage"] == "proposal":
-            deal["probability"], deal["probability_manual"] = 55, True
-            break
+        this_month = today.replace(day=1)
+        for offset in range(12):
+            month = _add_months(this_month, -offset)
+            last_day = today.day if offset == 0 else calendar.monthrange(month.year, month.month)[1]
+            closed: tuple[tuple[Stage, int], ...] = (
+                ("won", WON_BY_MONTH[offset]),
+                ("lost", LOST_BY_MONTH[offset]),
+            )
+            for stage, count in closed:
+                for _ in range(count):
+                    self.add_deal(stage, month.replace(day=rng.randint(1, last_day)))
 
-    # Activities
-    def add_activity(**values: Any) -> None:
+        for stage, count in OPEN_COUNTS.items():
+            for i in range(count):
+                if (stage, i) in LATE_SLOTS:
+                    close = today - timedelta(days=rng.randint(2, 20))
+                else:
+                    close = today + timedelta(days=rng.randint(1, 120))
+                self.add_deal(stage, close)
+        # A probability set by hand, as a salesperson would.
+        for deal in self.data.deals:
+            if deal["stage"] == "proposal":
+                deal["probability"], deal["probability_manual"] = 55, True
+                break
+        self.open_deals = [d for d in self.data.deals if d["stage"] in OPEN_STAGES]
+
+    def add_activity(self, **values: Any) -> None:
         values.setdefault("follow_up_date", None)
         values.setdefault("done", False)
         values.setdefault("from_stage", None)
         values.setdefault("to_stage", None)
         values.setdefault("contact_id", None)
         values.setdefault("deal_id", None)
-        values["id"] = len(data.activities) + 1
+        values["id"] = len(self.data.activities) + 1
         values["created_at"] = values["occurred_at"]
-        data.activities.append(values)
+        self.data.activities.append(values)
 
-    previous: dict[str, Stage] = {"won": "negotiation", "lost": "proposal"}
-    for deal in data.deals:
-        stage = deal["stage"]
-        if stage in ("won", "lost"):
-            from_stage: Stage = rng.choice(["negotiation", previous[stage]])
-            add_activity(
+    def add_stage_changes(self) -> None:
+        rng = self.rng
+        previous: dict[str, Stage] = {"won": "negotiation", "lost": "proposal"}
+        for deal in self.data.deals:
+            stage = deal["stage"]
+            if stage in ("won", "lost"):
+                from_stage: Stage = rng.choice(["negotiation", previous[stage]])
+                occurred_at = self.at(deal["close_date"], rng.randint(9, 17), rng.randint(0, 59))
+            elif stage in ("proposal", "negotiation"):
+                from_stage = OPEN_STAGES[OPEN_STAGES.index(stage) - 1]
+                occurred_at = self.now - timedelta(days=rng.randint(3, 40), hours=rng.randint(0, 8))
+            else:
+                continue
+            self.add_activity(
                 type="stage_change",
                 deal_id=deal["id"],
                 description=stage_change_text(from_stage, stage),
-                occurred_at=at(deal["close_date"], rng.randint(9, 17), rng.randint(0, 59)),
-                from_stage=from_stage,
-                to_stage=stage,
-            )
-        elif stage in ("proposal", "negotiation"):
-            index = OPEN_STAGES.index(stage)
-            from_stage = OPEN_STAGES[index - 1]
-            add_activity(
-                type="stage_change",
-                deal_id=deal["id"],
-                description=stage_change_text(from_stage, stage),
-                occurred_at=now - timedelta(days=rng.randint(3, 40), hours=rng.randint(0, 8)),
+                occurred_at=occurred_at,
                 from_stage=from_stage,
                 to_stage=stage,
             )
 
-    open_deals = [d for d in data.deals if d["stage"] in OPEN_STAGES]
+    def pick_record(self) -> dict[str, int]:
+        if self.rng.random() < 0.6:
+            return {"deal_id": self.rng.choice(self.open_deals)["id"]}
+        return {"contact_id": self.rng.randrange(1, len(self.data.contacts) + 1)}
 
-    def pick_record() -> dict[str, int]:
-        if rng.random() < 0.6:
-            return {"deal_id": rng.choice(open_deals)["id"]}
-        return {"contact_id": rng.randrange(1, len(data.contacts) + 1)}
+    def add_follow_ups(self) -> None:
+        """Overdue, upcoming (today to 14 days), later, and done ones."""
+        rng, today, now = self.rng, self.today, self.now
+        follow_up_offsets = [-1, -3, -5, -9, 0, 1, 2, 4, 6, 9, 12, 14, 20, 31, 45]
+        done_offsets = [-2, -6, -11, -15, -24, -30]
+        tasks = iter(sd.FOLLOW_UP_TASKS)
+        for offset in follow_up_offsets:
+            self.add_activity(
+                type=rng.choice(["note", "call", "email"]),
+                description=next(tasks),
+                occurred_at=now - timedelta(days=rng.randint(1, 10), hours=rng.randint(0, 6)),
+                follow_up_date=today + timedelta(days=offset),
+                **self.pick_record(),
+            )
+        for offset in done_offsets:
+            self.add_activity(
+                type=rng.choice(["note", "call", "email"]),
+                description=next(tasks),
+                occurred_at=now - timedelta(days=-offset + rng.randint(3, 10)),
+                follow_up_date=today + timedelta(days=offset),
+                done=True,
+                **self.pick_record(),
+            )
 
-    # Follow-ups: overdue, upcoming (today to 14 days), later, and done ones.
-    follow_up_offsets = [-1, -3, -5, -9, 0, 1, 2, 4, 6, 9, 12, 14, 20, 31, 45]
-    done_offsets = [-2, -6, -11, -15, -24, -30]
-    tasks = iter(sd.FOLLOW_UP_TASKS)
-    for offset in follow_up_offsets:
-        add_activity(
-            type=rng.choice(["note", "call", "email"]),
-            description=next(tasks),
-            occurred_at=now - timedelta(days=rng.randint(1, 10), hours=rng.randint(0, 6)),
-            follow_up_date=today + timedelta(days=offset),
-            **pick_record(),
-        )
-    for offset in done_offsets:
-        add_activity(
-            type=rng.choice(["note", "call", "email"]),
-            description=next(tasks),
-            occurred_at=now - timedelta(days=-offset + rng.randint(3, 10)),
-            follow_up_date=today + timedelta(days=offset),
-            done=True,
-            **pick_record(),
-        )
-
-    # Recent ones, minutes and hours ago, so the dashboard feels alive.
-    for minutes in (12, 65, 130, 190, 26 * 60, 30 * 60):
-        kind = rng.choice(["note", "call", "email"])
-        add_activity(
+    def add_logged_activity(self, occurred_at: datetime) -> None:
+        kind = self.rng.choice(["note", "call", "email"])
+        self.add_activity(
             type=kind,
-            description=rng.choice({"note": sd.NOTES, "call": sd.CALLS, "email": sd.EMAILS}[kind]),
-            occurred_at=now - timedelta(minutes=minutes),
-            **pick_record(),
+            description=self.rng.choice({"note": sd.NOTES, "call": sd.CALLS, "email": sd.EMAILS}[kind]),
+            occurred_at=occurred_at,
+            **self.pick_record(),
         )
 
-    while len(data.activities) < TOTAL_ACTIVITIES:
-        kind = rng.choice(["note", "call", "email"])
-        add_activity(
-            type=kind,
-            description=rng.choice({"note": sd.NOTES, "call": sd.CALLS, "email": sd.EMAILS}[kind]),
-            occurred_at=now - timedelta(days=rng.randint(2, 120), hours=rng.randint(0, 10)),
-            **pick_record(),
-        )
+    def add_recent_activities(self) -> None:
+        """Minutes and hours ago, so the dashboard feels alive."""
+        for minutes in (12, 65, 130, 190, 26 * 60, 30 * 60):
+            self.add_logged_activity(self.now - timedelta(minutes=minutes))
 
-    return data
+    def add_older_activities(self) -> None:
+        while len(self.data.activities) < TOTAL_ACTIVITIES:
+            rng = self.rng
+            kind = rng.choice(["note", "call", "email"])
+            self.add_activity(
+                type=kind,
+                description=rng.choice({"note": sd.NOTES, "call": sd.CALLS, "email": sd.EMAILS}[kind]),
+                occurred_at=self.now - timedelta(days=rng.randint(2, 120), hours=rng.randint(0, 10)),
+                **self.pick_record(),
+            )
 
 
 def load(engine: Engine, data: Dataset) -> None:

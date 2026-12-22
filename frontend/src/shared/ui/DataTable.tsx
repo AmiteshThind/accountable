@@ -56,7 +56,18 @@ export function pageText(pageIndex: number, pageSize: number, total: number): st
  * A table with search (T1), sorting that cycles up, down and off (T2), Edit and Delete on each
  * row (T4), 25 rows a page (T5) and empty states (T7).
  */
-export function DataTable<T>({ data, columns, search, noun, onOpen, onEdit, onDelete, rowName, addAction, initialSort = [] }: DataTableProps<T>) {
+export function DataTable<T>({
+  data,
+  columns,
+  search,
+  noun,
+  onOpen,
+  onEdit,
+  onDelete,
+  rowName,
+  addAction,
+  initialSort = [],
+}: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSort);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: PAGE_SIZE });
   const [lastSearch, setLastSearch] = useState(search);
@@ -90,7 +101,11 @@ export function DataTable<T>({ data, columns, search, noun, onOpen, onEdit, onDe
   if (data.length === 0) {
     return (
       <div className={styles.panel}>
-        <EmptyState line={`No ${pluralNoun} yet.`} hint={`Add your first ${singular} to get started.`} action={addAction} />
+        <EmptyState
+          line={`No ${pluralNoun} yet.`}
+          hint={`Add your first ${singular} to get started.`}
+          action={addAction}
+        />
       </div>
     );
   }
@@ -98,7 +113,11 @@ export function DataTable<T>({ data, columns, search, noun, onOpen, onEdit, onDe
   return (
     <div className={styles.panel}>
       {total === 0 ? (
-        <EmptyState line={`No ${pluralNoun} match '${search.trim()}'.`} hint={`Try another search, or add a ${singular}.`} action={addAction} />
+        <EmptyState
+          line={`No ${pluralNoun} match '${search.trim()}'.`}
+          hint={`Try another search, or add a ${singular}.`}
+          action={addAction}
+        />
       ) : (
         <div className={styles.scroll}>
           <table className={styles.table}>
@@ -124,7 +143,13 @@ export function DataTable<T>({ data, columns, search, noun, onOpen, onEdit, onDe
                           >
                             {title}
                             <span className={styles.arrow} aria-hidden="true">
-                              {sorted === "asc" ? <ArrowUp size={13} /> : sorted === "desc" ? <ArrowDown size={13} /> : <ArrowUpDown size={13} />}
+                              {sorted === "asc" ? (
+                                <ArrowUp size={13} />
+                              ) : sorted === "desc" ? (
+                                <ArrowDown size={13} />
+                              ) : (
+                                <ArrowUpDown size={13} />
+                              )}
                             </span>
                           </button>
                         ) : (
@@ -147,7 +172,13 @@ export function DataTable<T>({ data, columns, search, noun, onOpen, onEdit, onDe
                 // link in the first cell, which Enter opens.
                 <tr key={row.id} className={styles.row} onClick={() => onOpen(row.original)}>
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className={cellClass(cell.column.columnDef.meta?.numeric, cell.column.columnDef.meta?.optional)}>
+                    <td
+                      key={cell.id}
+                      className={cellClass(
+                        cell.column.columnDef.meta?.numeric,
+                        cell.column.columnDef.meta?.optional,
+                      )}
+                    >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}
@@ -156,12 +187,19 @@ export function DataTable<T>({ data, columns, search, noun, onOpen, onEdit, onDe
                       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
                       <span className={styles.actions} onClick={(event) => event.stopPropagation()}>
                         {onEdit && (
-                          <IconButton label={`Edit ${rowName(row.original)}`} onClick={() => onEdit(row.original)}>
+                          <IconButton
+                            label={`Edit ${rowName(row.original)}`}
+                            onClick={() => onEdit(row.original)}
+                          >
                             <Pencil size={16} aria-hidden="true" />
                           </IconButton>
                         )}
                         {onDelete && (
-                          <IconButton label={`Delete ${rowName(row.original)}`} danger onClick={() => onDelete(row.original)}>
+                          <IconButton
+                            label={`Delete ${rowName(row.original)}`}
+                            danger
+                            onClick={() => onDelete(row.original)}
+                          >
                             <Trash2 size={16} aria-hidden="true" />
                           </IconButton>
                         )}
@@ -180,7 +218,12 @@ export function DataTable<T>({ data, columns, search, noun, onOpen, onEdit, onDe
         </span>
         {table.getPageCount() > 1 && (
           <div className={styles.pager}>
-            <Button size="small" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} icon={<ChevronLeft size={14} aria-hidden="true" />}>
+            <Button
+              size="small"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+              icon={<ChevronLeft size={14} aria-hidden="true" />}
+            >
               Previous
             </Button>
             <Button size="small" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>

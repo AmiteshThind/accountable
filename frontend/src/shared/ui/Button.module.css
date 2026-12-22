@@ -10,7 +10,10 @@
   gap: 8px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease;
 }
 .button:disabled {
   cursor: not-allowed;
@@ -23,13 +26,13 @@
 }
 .primary {
   background: var(--primary);
-  color: var(--midnight);
+  color: var(--on-primary);
 }
 .primary:hover:not(:disabled) {
   background: var(--primary-strong);
 }
 .secondary {
-  background: var(--panel);
+  background: var(--raised);
   color: var(--ink);
   box-shadow: var(--shadow);
 }
@@ -37,11 +40,11 @@
   background: var(--bg);
 }
 .danger {
-  background: var(--alert-text);
-  color: #fff;
+  background: var(--danger);
+  color: var(--on-strong);
 }
 .danger:hover:not(:disabled) {
-  background: #a81f42;
+  background: var(--danger-strong);
 }
 .ghost {
   background: transparent;
@@ -51,13 +54,13 @@
   background: var(--bg);
 }
 .soft {
-  background: rgb(255 255 255 / 70%);
+  background: var(--track-raised);
   color: var(--ink-muted);
   width: 100%;
   font-weight: 500;
 }
 .soft:hover:not(:disabled) {
-  background: var(--panel);
+  background: var(--raised);
   color: var(--ink);
 }
 .small {
@@ -79,7 +82,7 @@
 }
 .iconDanger:hover:not(:disabled) {
   color: var(--alert-text);
-  background: rgb(239 71 111 / 12%);
+  background: var(--alert-hover);
 }
 .spinner {
   width: 14px;

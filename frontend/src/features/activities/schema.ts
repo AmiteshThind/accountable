@@ -4,7 +4,11 @@ export const MAX_TEXT = 5000;
 
 export const activitySchema = z.object({
   type: z.enum(["note", "call", "email"]),
-  description: z.string().trim().min(1, "Description is required.").max(MAX_TEXT, `Description must be ${MAX_TEXT} characters or fewer.`),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Description is required.")
+    .max(MAX_TEXT, `Description must be ${MAX_TEXT} characters or fewer.`),
   occurred_at: z
     .string()
     .min(1, "When it happened is required.")

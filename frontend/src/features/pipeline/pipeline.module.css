@@ -108,7 +108,7 @@
   cursor: pointer;
 }
 .collapseButton:hover {
-  background: rgb(255 255 255 / 60%);
+  background: var(--track-hover);
   color: var(--ink);
 }
 .headTotals {
@@ -127,7 +127,7 @@
 .stageBar {
   height: 4px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 70%);
+  background: var(--track-raised);
   overflow: hidden;
   margin-top: 4px;
 }
@@ -160,12 +160,12 @@
   user-select: none;
 }
 .card:hover {
-  box-shadow: 0 1px 2px rgb(7 59 76 / 8%), 0 6px 20px rgb(7 59 76 / 10%);
+  box-shadow: var(--shadow-hover);
 }
 .placeholder {
   opacity: 0.35;
   box-shadow: none;
-  outline: 2px dashed rgb(7 59 76 / 25%);
+  outline: 2px dashed var(--line-placeholder);
   outline-offset: -2px;
 }
 .lifted {
@@ -238,7 +238,7 @@
   font-size: 13px;
   text-align: center;
   padding: 18px 8px;
-  border: 1.5px dashed rgb(7 59 76 / 15%);
+  border: 1.5px dashed var(--line-strong);
   border-radius: var(--radius-card);
 }
 @media (max-width: 1180px) {

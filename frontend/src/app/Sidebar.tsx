@@ -1,6 +1,7 @@
 import { Building, DollarSign, LayoutDashboard, SquareKanban, User } from "lucide-react";
 import { NavLink } from "react-router";
 import styles from "./Layout.module.css";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -19,13 +20,21 @@ export function Sidebar() {
       </NavLink>
       <nav className={styles.nav} aria-label="Main">
         {NAV.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`}>
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`}
+          >
             <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
             {label}
           </NavLink>
         ))}
       </nav>
-      <p className={styles.foot}>Sample data · local</p>
+      <div className={styles.foot}>
+        <ThemeToggle />
+        <p className={styles.footNote}>Sample data · local</p>
+      </div>
     </aside>
   );
 }

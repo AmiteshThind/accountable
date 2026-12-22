@@ -31,8 +31,16 @@ export function StageChip({ stage }: { stage: Stage }) {
   );
 }
 
-const STATUS_TONES: Record<ContactStatus, Tone> = { lead: "info", qualified: "secondary", customer: "primary" };
-export const STATUS_LABELS: Record<ContactStatus, string> = { lead: "Lead", qualified: "Qualified", customer: "Customer" };
+const STATUS_TONES: Record<ContactStatus, Tone> = {
+  lead: "info",
+  qualified: "secondary",
+  customer: "primary",
+};
+export const STATUS_LABELS: Record<ContactStatus, string> = {
+  lead: "Lead",
+  qualified: "Qualified",
+  customer: "Customer",
+};
 
 export function StatusChip({ status }: { status: ContactStatus }) {
   return <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>;

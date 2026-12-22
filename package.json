@@ -9,22 +9,28 @@
     "node": ">=24"
   },
   "scripts": {
+    "prepare": "lefthook install",
     "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors cyan,green \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "cross-env ACCOUNTABLE_RELOAD=1 uv run python -m backend",
     "dev:web": "npm run dev --workspace frontend",
     "seed": "uv run python -m backend.seed",
     "lint": "npm run lint --workspace frontend && uv run ruff check backend && uv run ruff format --check backend",
-    "typecheck": "npm run typecheck --workspace frontend && tsc --noEmit -p e2e && uv run pyright",
+    "typecheck": "npm run typecheck --workspace frontend && tsc --noEmit -p e2e && uv run pyright && uv run ty check",
     "audit": "npm audit --audit-level=high && uv run pip-audit",
     "test:api": "uv run pytest --cov --cov-report=term-missing:skip-covered",
     "test:web": "npm run test:coverage --workspace frontend",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
-    "test": "npm run lint && npm run typecheck && npm run audit && npm run test:api && npm run test:web && npm run test:e2e"
+    "test": "npm run lint && npm run typecheck && npm run audit && npm run test:api && npm run test:web && npm run test:e2e",
+    "format": "npm run format --workspace frontend && uv run ruff format backend && uv run ruff check --fix --select I backend",
+    "secrets": "gitleaks git --redact --no-banner . && gitleaks dir --redact --no-banner .",
+    "check": "npm run secrets && npm test",
+    "check:quick": "npm run lint && npm run typecheck && npm run audit && npm run secrets && npm run test:api && npm run test:web"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "concurrently": "^10.1.0",
-    "cross-env": "^10.1.0"
+    "cross-env": "^10.1.0",
+    "lefthook": "^2.3.3"
   }
 }

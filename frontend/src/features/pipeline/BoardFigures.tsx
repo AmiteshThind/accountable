@@ -29,7 +29,10 @@ export function BoardFigures({ figures }: { figures: Figures }) {
       </div>
       <div className={`panel ${styles.figure}`}>
         <span className="label">Late</span>
-        <span className={`${styles.figureValue} ${figures.late > 0 ? "alert-text" : ""}`} data-testid="figure-late">
+        <span
+          className={`${styles.figureValue} ${figures.late > 0 ? "alert-text" : ""}`}
+          data-testid="figure-late"
+        >
           {figures.late}
         </span>
         <span className={styles.figureSub}>past their close date</span>

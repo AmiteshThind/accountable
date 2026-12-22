@@ -43,7 +43,10 @@ export function Board({ deals, filter, onAdd }: BoardProps) {
   const byStage = useMemo(() => toColumns(deals), [deals]);
   const filtered = filter.trim() !== "";
   const base = useMemo(
-    () => Object.fromEntries(STAGES.map((s) => [s, byStage[s].filter((d) => matchesFilter(d, filter)).map((d) => d.id)])) as Layout,
+    () =>
+      Object.fromEntries(
+        STAGES.map((s) => [s, byStage[s].filter((d) => matchesFilter(d, filter)).map((d) => d.id)]),
+      ) as Layout,
     [byStage, filter],
   );
   const [dragLayout, setDragLayout] = useState<Layout | null>(null);
@@ -109,7 +112,9 @@ export function Board({ deals, filter, onAdd }: BoardProps) {
       } else {
         const overIndex = target.indexOf(Number(over.id));
         const below =
-          over.rect && active.rect.current.translated ? active.rect.current.translated.top > over.rect.top + over.rect.height / 2 : false;
+          over.rect && active.rect.current.translated
+            ? active.rect.current.translated.top > over.rect.top + over.rect.height / 2
+            : false;
         index = overIndex < 0 ? target.length : overIndex + (below ? 1 : 0);
       }
       target.splice(index, 0, id);
@@ -143,23 +148,32 @@ export function Board({ deals, filter, onAdd }: BoardProps) {
 
     const original = base[deal.stage];
     const originalIndex = original.indexOf(id);
-    const unchanged = stage === deal.stage && original[originalIndex - 1] === beforeId && original[originalIndex + 1] === afterId;
+    const unchanged =
+      stage === deal.stage &&
+      original[originalIndex - 1] === beforeId &&
+      original[originalIndex + 1] === afterId;
     reset();
     if (!unchanged) move({ dealId: id, stage, beforeId, afterId });
   };
 
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${byId.get(Number(active.id))?.name ?? "deal"}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
+    onDragStart: ({ active }) =>
+      `Picked up ${byId.get(Number(active.id))?.name ?? "deal"}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
     onDragOver: ({ active, over }) => {
       if (!over) return `${byId.get(Number(active.id))?.name ?? "Deal"} is no longer over a column.`;
       const stage = containerOf(over.id, layout);
-      return stage ? `${byId.get(Number(active.id))?.name ?? "Deal"} is over ${STAGE_LABELS[stage]}.` : undefined;
+      return stage
+        ? `${byId.get(Number(active.id))?.name ?? "Deal"} is over ${STAGE_LABELS[stage]}.`
+        : undefined;
     },
     onDragEnd: ({ active, over }) => {
       const stage = over ? containerOf(over.id, layout) : undefined;
-      return stage ? `${byId.get(Number(active.id))?.name ?? "Deal"} dropped in ${STAGE_LABELS[stage]}.` : "Move cancelled.";
+      return stage
+        ? `${byId.get(Number(active.id))?.name ?? "Deal"} dropped in ${STAGE_LABELS[stage]}.`
+        : "Move cancelled.";
     },
-    onDragCancel: ({ active }) => `Move cancelled. ${byId.get(Number(active.id))?.name ?? "The deal"} went back where it was.`,
+    onDragCancel: ({ active }) =>
+      `Move cancelled. ${byId.get(Number(active.id))?.name ?? "The deal"} went back where it was.`,
   };
 
   const active = activeId !== null ? byId.get(activeId) : undefined;
@@ -175,7 +189,8 @@ export function Board({ deals, filter, onAdd }: BoardProps) {
       accessibility={{
         announcements,
         screenReaderInstructions: {
-          draggable: "Press Enter to open this deal. To move it, press Space to pick it up, use the arrow keys to move it between and within columns, then press Space again to drop it, or Escape to cancel.",
+          draggable:
+            "Press Enter to open this deal. To move it, press Space to pick it up, use the arrow keys to move it between and within columns, then press Space again to drop it, or Escape to cancel.",
         },
       }}
     >
@@ -188,12 +203,16 @@ export function Board({ deals, filter, onAdd }: BoardProps) {
             visible={layout[stage].map((id) => byId.get(id)).filter((d): d is Deal => d !== undefined)}
             filtered={filtered}
             collapsed={collapsed[stage] ?? false}
-            onToggleCollapse={stage === "won" ? setWonCollapsed : stage === "lost" ? setLostCollapsed : undefined}
+            onToggleCollapse={
+              stage === "won" ? setWonCollapsed : stage === "lost" ? setLostCollapsed : undefined
+            }
             onAdd={onAdd}
           />
         ))}
       </div>
-      <DragOverlay dropAnimation={{ duration: 160, easing: "ease" }}>{active ? <DealCardOverlay deal={active} /> : null}</DragOverlay>
+      <DragOverlay dropAnimation={{ duration: 160, easing: "ease" }}>
+        {active ? <DealCardOverlay deal={active} /> : null}
+      </DragOverlay>
     </DndContext>
   );
 }

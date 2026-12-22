@@ -1,7 +1,7 @@
 """Validation of emails and websites (R6), and the length limits (X4)."""
 
 import re
-from typing import Annotated, Any
+from typing import Annotated
 from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
@@ -82,14 +82,15 @@ _Website = Annotated[
 ]
 
 
-def _limited(max_length: int) -> Any:
-    return Annotated[str, StringConstraints(strip_whitespace=True, max_length=max_length)]
+_Phone = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_PHONE)]
+_JobTitle = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_JOB_TITLE)]
+_Industry = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_INDUSTRY)]
+_Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_TEXT)]
 
-
-OptionalPhone = Annotated[_limited(MAX_PHONE) | None, BeforeValidator(_blank_to_none)]
-OptionalJobTitle = Annotated[_limited(MAX_JOB_TITLE) | None, BeforeValidator(_blank_to_none)]
-OptionalIndustry = Annotated[_limited(MAX_INDUSTRY) | None, BeforeValidator(_blank_to_none)]
-OptionalNotes = Annotated[_limited(MAX_TEXT) | None, BeforeValidator(_blank_to_none)]
+OptionalPhone = Annotated[_Phone | None, BeforeValidator(_blank_to_none)]
+OptionalJobTitle = Annotated[_JobTitle | None, BeforeValidator(_blank_to_none)]
+OptionalIndustry = Annotated[_Industry | None, BeforeValidator(_blank_to_none)]
+OptionalNotes = Annotated[_Notes | None, BeforeValidator(_blank_to_none)]
 OptionalEmail = Annotated[_Email | None, BeforeValidator(_blank_to_none)]
 OptionalWebsite = Annotated[_Website | None, BeforeValidator(_blank_to_none)]
 Money = Annotated[int, Field(ge=0, le=MAX_VALUE)]

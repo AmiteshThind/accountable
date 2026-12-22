@@ -92,7 +92,11 @@ export function ContactPage() {
             <h2 id="timeline-title">Timeline</h2>
           </div>
           <LogActivityForm target={{ contact_id: person.id }} />
-          {timeline.data ? <Timeline activities={timeline.data} showRecordFor="deal" /> : <QueryState error={timeline.error} what="timeline" />}
+          {timeline.data ? (
+            <Timeline activities={timeline.data} showRecordFor="deal" />
+          ) : (
+            <QueryState error={timeline.error} what="timeline" />
+          )}
         </section>
       </div>
 

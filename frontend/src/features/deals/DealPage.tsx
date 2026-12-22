@@ -78,7 +78,12 @@ export function DealPage() {
             <dt>Probability</dt>
             <dd className={styles.factValue} data-testid="deal-probability">
               {formatPercent(d.probability)}
-              {d.probability_manual && <span className="muted" style={{ fontSize: 12, fontFamily: "var(--sans)" }}> set by hand</span>}
+              {d.probability_manual && (
+                <span className="muted" style={{ fontSize: 12, fontFamily: "var(--sans)" }}>
+                  {" "}
+                  set by hand
+                </span>
+              )}
             </dd>
           </div>
           <div className={styles.fact}>
@@ -108,7 +113,13 @@ export function DealPage() {
             </div>
             <div className={styles.fact}>
               <dt>Main contact</dt>
-              <dd>{d.contact_id ? <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link> : <span className="muted">None</span>}</dd>
+              <dd>
+                {d.contact_id ? (
+                  <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link>
+                ) : (
+                  <span className="muted">None</span>
+                )}
+              </dd>
             </div>
             <div className={styles.fact}>
               <dt>Added</dt>
@@ -121,7 +132,11 @@ export function DealPage() {
             <h2 id="timeline-title">Timeline</h2>
           </div>
           <LogActivityForm target={{ deal_id: d.id }} />
-          {timeline.data ? <Timeline activities={timeline.data} /> : <QueryState error={timeline.error} what="timeline" />}
+          {timeline.data ? (
+            <Timeline activities={timeline.data} />
+          ) : (
+            <QueryState error={timeline.error} what="timeline" />
+          )}
         </section>
       </div>
 

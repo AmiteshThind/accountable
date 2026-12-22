@@ -1,7 +1,11 @@
 // Money, dates and times in US format, in the computer's local time zone (G5).
 import { addDays, differenceInCalendarDays, format, formatDistanceStrict, isValid, parseISO } from "date-fns";
 
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
 
 /** $12,500 — whole dollars, never cents. */
 export function formatMoney(value: number): string {
@@ -50,7 +54,9 @@ export function formatCompactDate(value: string | null | undefined, today: Date 
   if (!value) return "";
   const date = parseISO(value);
   if (!isValid(date)) return "";
-  return Math.abs(differenceInCalendarDays(date, today)) <= 300 ? format(date, "MMM d") : format(date, "MMM d, yyyy");
+  return Math.abs(differenceInCalendarDays(date, today)) <= 300
+    ? format(date, "MMM d")
+    : format(date, "MMM d, yyyy");
 }
 
 /** "Today", "Tomorrow", "Yesterday" or the short date. */

@@ -6,7 +6,10 @@ import { contactsForOrganization, DealForm } from "./DealForm";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const orgs = [makeOrganization({ id: 1, name: "Northwind Foods" }), makeOrganization({ id: 2, name: "Harbor Health" })];
+const orgs = [
+  makeOrganization({ id: 1, name: "Northwind Foods" }),
+  makeOrganization({ id: 2, name: "Harbor Health" }),
+];
 const people = [
   makeContact({ id: 10, name: "Priya Shah", organization_id: 1 }),
   makeContact({ id: 11, name: "Marcus Bell", organization_id: 2 }),
@@ -53,19 +56,31 @@ describe("DealForm", () => {
     await screen.findByRole("option", { name: "Northwind Foods" });
     await user.selectOptions(screen.getByLabelText(/Organization/), "1");
     await waitFor(() => expect(picker).toBeEnabled());
-    expect(within(picker).getAllByRole("option").map((o) => o.textContent)).toEqual(["No main contact", "Priya Shah"]);
+    expect(
+      within(picker)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["No main contact", "Priya Shah"]);
     await user.selectOptions(picker, "10");
     await user.selectOptions(screen.getByLabelText(/Organization/), "2");
     await waitFor(() => expect(picker).toHaveValue(""));
-    expect(within(picker).getAllByRole("option").map((o) => o.textContent)).toEqual(["No main contact", "Marcus Bell"]);
+    expect(
+      within(picker)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["No main contact", "Marcus Bell"]);
     expect(contactsForOrganization(people, "")).toEqual([]);
   });
 
   it("creates a deal with the right body", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const fetch = api((_url, init) => (init.method === "POST" ? { status: 201, body: makeDeal() } : undefined));
-    renderWithProviders(<DealForm open onClose={onClose} defaults={{ organization_id: 1, stage: "qualified" }} />);
+    const fetch = api((_url, init) =>
+      init.method === "POST" ? { status: 201, body: makeDeal() } : undefined,
+    );
+    renderWithProviders(
+      <DealForm open onClose={onClose} defaults={{ organization_id: 1, stage: "qualified" }} />,
+    );
     await screen.findByRole("option", { name: "Priya Shah" });
     await user.type(screen.getByLabelText(/Name/), "Data warehouse");
     await user.type(screen.getByLabelText(/Value/), "96,000");
@@ -86,7 +101,13 @@ describe("DealForm", () => {
   it("only sends changed fields when editing", async () => {
     const user = userEvent.setup();
     const fetch = api((_url, init) => (init.method === "PATCH" ? { body: makeDeal() } : undefined));
-    renderWithProviders(<DealForm open onClose={() => {}} deal={makeDeal({ id: 5, organization_id: 1, contact_id: 10, contact_name: "Priya Shah" })} />);
+    renderWithProviders(
+      <DealForm
+        open
+        onClose={() => {}}
+        deal={makeDeal({ id: 5, organization_id: 1, contact_id: 10, contact_name: "Priya Shah" })}
+      />,
+    );
     await screen.findByRole("option", { name: "Priya Shah" });
     await user.selectOptions(screen.getByLabelText(/Stage/), "won");
     await user.click(screen.getByRole("button", { name: "Save" }));

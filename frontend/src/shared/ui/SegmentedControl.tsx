@@ -18,13 +18,21 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /** A tab list (role="tablist") that works with the mouse and the arrow keys. */
-export function SegmentedControl<T extends string>({ options, value, onChange, label, controls, onPanel }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  controls,
+  onPanel,
+}: SegmentedControlProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % options.length;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + options.length) % options.length;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
+      next = (index - 1 + options.length) % options.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = options.length - 1;
     else return;

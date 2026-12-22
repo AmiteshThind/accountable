@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { makeDeal } from "../test/render";
-import { applyMove, boardFigures, closingThisMonth, columns, expectedRevenue, isLate, matchesFilter, positionBetween, totals } from "./deals";
+import {
+  applyMove,
+  boardFigures,
+  closingThisMonth,
+  columns,
+  expectedRevenue,
+  isLate,
+  matchesFilter,
+  positionBetween,
+  totals,
+} from "./deals";
 import { isClosed, isOpen, stageColor, stageTextColor } from "./stages";
 
 const TODAY = "2026-12-21";
@@ -59,9 +69,23 @@ describe("figures", () => {
 
 describe("moves", () => {
   it("applies the stage rules", () => {
-    const deal = makeDeal({ stage: "proposal", probability: 55, probability_manual: true, close_date: "2027-02-01", value: 10_000 });
+    const deal = makeDeal({
+      stage: "proposal",
+      probability: 55,
+      probability_manual: true,
+      close_date: "2027-02-01",
+      value: 10_000,
+    });
     const won = applyMove(deal, "won", 3, TODAY);
-    expect(won).toMatchObject({ stage: "won", probability: 100, probability_manual: false, close_date: TODAY, expected: 10_000, position: 3, late: false });
+    expect(won).toMatchObject({
+      stage: "won",
+      probability: 100,
+      probability_manual: false,
+      close_date: TODAY,
+      expected: 10_000,
+      position: 3,
+      late: false,
+    });
     const back = applyMove(won, "negotiation", 1, TODAY);
     expect(back.close_date).toBe(TODAY);
     expect(back.probability).toBe(70);
@@ -82,7 +106,11 @@ describe("moves", () => {
   });
 
   it("groups deals into columns in board order", () => {
-    const grouped = columns([makeDeal({ id: 1, position: 5 }), makeDeal({ id: 2, position: -1 }), makeDeal({ id: 3, stage: "lost" })]);
+    const grouped = columns([
+      makeDeal({ id: 1, position: 5 }),
+      makeDeal({ id: 2, position: -1 }),
+      makeDeal({ id: 3, stage: "lost" }),
+    ]);
     expect(grouped.new.map((d) => d.id)).toEqual([2, 1]);
     expect(grouped.lost.map((d) => d.id)).toEqual([3]);
     expect(grouped.won).toEqual([]);
@@ -90,8 +118,14 @@ describe("moves", () => {
 });
 
 describe("filter", () => {
-  const deal = makeDeal({ name: "Cloud migration", organization_name: "Northwind Foods", contact_name: "Marcus Bell" });
-  it.each(["cloud", "NORTHWIND", "marcus", "", "  "])("matches %s", (q) => expect(matchesFilter(deal, q)).toBe(true));
+  const deal = makeDeal({
+    name: "Cloud migration",
+    organization_name: "Northwind Foods",
+    contact_name: "Marcus Bell",
+  });
+  it.each(["cloud", "NORTHWIND", "marcus", "", "  "])("matches %s", (q) =>
+    expect(matchesFilter(deal, q)).toBe(true),
+  );
   it("doesn't match other text", () => {
     expect(matchesFilter(deal, "acme")).toBe(false);
     expect(matchesFilter(makeDeal({ contact_name: null }), "priya")).toBe(false);

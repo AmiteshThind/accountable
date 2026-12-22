@@ -21,9 +21,20 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonProps) {
-  const classes = [styles.button, styles[variant], size === "small" ? styles.small : "", className ?? ""].join(" ");
+  const classes = [
+    styles.button,
+    styles[variant],
+    size === "small" ? styles.small : "",
+    className ?? "",
+  ].join(" ");
   return (
-    <button type={type} className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+    <button
+      type={type}
+      className={classes}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...rest}
+    >
       {loading ? <span className={styles.spinner} aria-hidden="true" /> : icon}
       {children}
     </button>
@@ -37,7 +48,14 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** A square button with only an icon. `label` is read out by screen readers and shown on hover. */
-export function IconButton({ label, danger = false, children, className, type = "button", ...rest }: IconButtonProps) {
+export function IconButton({
+  label,
+  danger = false,
+  children,
+  className,
+  type = "button",
+  ...rest
+}: IconButtonProps) {
   const classes = [styles.button, styles.icon, danger ? styles.iconDanger : "", className ?? ""].join(" ");
   return (
     <button type={type} className={classes} aria-label={label} title={label} {...rest}>

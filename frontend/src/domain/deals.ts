@@ -82,7 +82,9 @@ export function positionBetween(above: number | undefined, below: number | undef
 export function matchesFilter(deal: Deal, filter: string): boolean {
   const q = filter.trim().toLowerCase();
   if (!q) return true;
-  return [deal.name, deal.organization_name, deal.contact_name ?? ""].some((text) => text.toLowerCase().includes(q));
+  return [deal.name, deal.organization_name, deal.contact_name ?? ""].some((text) =>
+    text.toLowerCase().includes(q),
+  );
 }
 
 export function closingThisMonth(deal: Deal, today: string): boolean {

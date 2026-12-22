@@ -22,7 +22,10 @@ function FollowUpItem({ activity, overdue }: { activity: Activity; overdue: bool
         onChange={() =>
           update.mutate(
             { id: activity.id, done: true },
-            { onSuccess: () => toast("Follow-up marked done"), onError: (e) => toast(errorMessage(e), "error") },
+            {
+              onSuccess: () => toast("Follow-up marked done"),
+              onError: (e) => toast(errorMessage(e), "error"),
+            },
           )
         }
       />
@@ -45,7 +48,10 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
       <h2 id="follow-ups-title">Follow-ups</h2>
       <p className={styles.hint}>Overdue and due in the next 14 days</p>
       {overdue.length === 0 && upcoming.length === 0 ? (
-        <EmptyState line="Nothing to follow up." hint="Add a follow-up date when you log an activity on a contact or deal." />
+        <EmptyState
+          line="Nothing to follow up."
+          hint="Add a follow-up date when you log an activity on a contact or deal."
+        />
       ) : (
         <>
           {overdue.length > 0 && (

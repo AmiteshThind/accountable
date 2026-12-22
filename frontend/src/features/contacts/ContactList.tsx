@@ -11,7 +11,9 @@ export function ContactList({ contacts }: { contacts: Contact[] }) {
         <li key={contact.id} className={styles.listItem}>
           <div className={styles.listMain}>
             <Link to={`/contacts/${contact.id}`}>{contact.name}</Link>
-            <span className={styles.listSub}>{[contact.job_title, contact.email].filter(Boolean).join(" · ") || "No details"}</span>
+            <span className={styles.listSub}>
+              {[contact.job_title, contact.email].filter(Boolean).join(" · ") || "No details"}
+            </span>
           </div>
           <div className={styles.listSide}>
             <StatusChip status={contact.status} />

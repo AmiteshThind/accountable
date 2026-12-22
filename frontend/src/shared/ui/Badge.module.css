@@ -10,30 +10,30 @@
   white-space: nowrap;
 }
 .alert {
-  background: rgb(239 71 111 / 16%);
+  background: var(--alert-tint);
   color: var(--alert-text);
 }
 .info {
-  background: rgb(17 138 178 / 16%);
+  background: var(--info-tint);
   color: var(--info-text);
 }
 .primary {
-  background: rgb(6 214 160 / 18%);
+  background: var(--primary-tint);
   color: var(--primary-text);
 }
 .secondary {
-  background: rgb(255 193 69 / 22%);
+  background: var(--secondary-tint);
   color: var(--secondary-text);
 }
 .tertiary {
-  background: rgb(247 140 107 / 18%);
+  background: var(--tertiary-tint);
   color: var(--tertiary-text);
 }
 .midnight {
-  background: rgb(7 59 76 / 10%);
-  color: var(--ink);
+  background: var(--negotiation-tint);
+  color: var(--negotiation);
 }
 .neutral {
-  background: rgb(154 174 181 / 22%);
+  background: var(--neutral-tint);
   color: var(--neutral-text);
 }

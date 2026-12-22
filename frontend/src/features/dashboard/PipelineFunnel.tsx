@@ -16,20 +16,25 @@ export function PipelineFunnel({ funnel }: { funnel: FunnelStage[] }) {
         Open deals by stage · solid part is expected revenue
       </p>
       {funnel.map((s) => (
-        <Link
-          key={s.stage}
-          to="/pipeline"
-          className={styles.funnelRow}
-          data-testid={`funnel-${s.stage}`}
-        >
+        <Link key={s.stage} to="/pipeline" className={styles.funnelRow} data-testid={`funnel-${s.stage}`}>
           <span className={styles.funnelName}>
             <span className="dot" style={{ background: stageColor(s.stage) }} aria-hidden="true" />
             {s.label}
             <span className="mono">{s.count}</span>
           </span>
           <span className={styles.track} aria-hidden="true">
-            <span className={styles.fill} style={{ width: `${(s.value / longest) * 100}%`, background: stageColor(s.stage), opacity: 0.35 }} />
-            <span className={styles.fill} style={{ width: `${(s.expected / longest) * 100}%`, background: stageColor(s.stage) }} />
+            <span
+              className={styles.fill}
+              style={{
+                width: `${(s.value / longest) * 100}%`,
+                background: stageColor(s.stage),
+                opacity: 0.35,
+              }}
+            />
+            <span
+              className={styles.fill}
+              style={{ width: `${(s.expected / longest) * 100}%`, background: stageColor(s.stage) }}
+            />
           </span>
           <span className={styles.funnelValue}>
             <b>{formatMoney(s.value)}</b>

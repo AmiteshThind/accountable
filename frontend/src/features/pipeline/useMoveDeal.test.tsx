@@ -20,13 +20,17 @@ function setup(reply: { status: number; body: unknown }) {
   client.setQueryData(queryKeys.deals, deals);
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
-  const fetch = mockApi((url) => (url.pathname === "/api/deals/1/move" ? reply : { body: client.getQueryData(queryKeys.deals) }));
+  const fetch = mockApi((url) =>
+    url.pathname === "/api/deals/1/move" ? reply : { body: client.getQueryData(queryKeys.deals) },
+  );
   const slowFetch = vi.fn(async (...args: Parameters<typeof fetch>) => {
     await gate;
     return fetch(...args);
   });
   vi.stubGlobal("fetch", slowFetch);
-  const wrapper = ({ children }: { children: ReactNode }) => <Providers client={client}>{children}</Providers>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Providers client={client}>{children}</Providers>
+  );
   const hook = renderHook(() => useMoveDeal(), { wrapper });
   return { client, hook, release, fetch: slowFetch, deals };
 }
@@ -45,16 +49,25 @@ describe("useMoveDeal", () => {
   });
 
   it("puts the card back when the server refuses", async () => {
-    const { client, hook, release, deals } = setup({ status: 422, body: { detail: "The board has changed." } });
+    const { client, hook, release, deals } = setup({
+      status: 422,
+      body: { detail: "The board has changed." },
+    });
     act(() => hook.result.current.move({ dealId: 1, stage: "won", beforeId: undefined, afterId: undefined }));
     expect(client.getQueryData<Deal[]>(queryKeys.deals)!.find((d) => d.id === 1)!.stage).toBe("won");
     release();
-    await waitFor(() => expect(client.getQueryData<Deal[]>(queryKeys.deals)!.find((d) => d.id === 1)!.stage).toBe("new"));
+    await waitFor(() =>
+      expect(client.getQueryData<Deal[]>(queryKeys.deals)!.find((d) => d.id === 1)!.stage).toBe("new"),
+    );
     expect(client.getQueryData<Deal[]>(queryKeys.deals)).toEqual(deals);
-    await waitFor(() => expect(document.body).toHaveTextContent("Couldn't move the deal. The board has changed."));
+    await waitFor(() =>
+      expect(document.body).toHaveTextContent("Couldn't move the deal. The board has changed."),
+    );
   });
 
   it("words the screen reader announcement", () => {
-    expect(moveAnnouncement("Loyalty app", "proposal", 1, 5)).toBe("Loyalty app is in Proposal, position 2 of 5.");
+    expect(moveAnnouncement("Loyalty app", "proposal", 1, 5)).toBe(
+      "Loyalty app is in Proposal, position 2 of 5.",
+    );
   });
 });

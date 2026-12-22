@@ -24,7 +24,12 @@ function blank(): ActivityValues {
 export function LogActivityForm({ target }: { target: { contact_id: number } | { deal_id: number } }) {
   const log = useLogActivity();
   const toast = useToast();
-  const form = useForm<ActivityValues>({ resolver: zodResolver(activitySchema), defaultValues: blank(), mode: "onSubmit", reValidateMode: "onChange" });
+  const form = useForm<ActivityValues>({
+    resolver: zodResolver(activitySchema),
+    defaultValues: blank(),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+  });
   const type = useWatch({ control: form.control, name: "type" });
   const { errors } = form.formState;
 
@@ -41,7 +46,8 @@ export function LogActivityForm({ target }: { target: { contact_id: number } | {
       toast("Activity logged");
     } catch (error) {
       form.setError("root", { message: errorMessage(error) });
-      if (error instanceof ApiError && error.fields.description) form.setError("description", { message: error.fields.description });
+      if (error instanceof ApiError && error.fields.description)
+        form.setError("description", { message: error.fields.description });
     }
   });
 
@@ -61,9 +67,20 @@ export function LogActivityForm({ target }: { target: { contact_id: number } | {
           </button>
         ))}
       </div>
-      <TextAreaField label="Description" placeholder="What happened, or what needs to happen?" rows={2} error={errors.description?.message} {...form.register("description")} />
+      <TextAreaField
+        label="Description"
+        placeholder="What happened, or what needs to happen?"
+        rows={2}
+        error={errors.description?.message}
+        {...form.register("description")}
+      />
       <div className={styles.logRow}>
-        <TextField label="When it happened" type="datetime-local" error={errors.occurred_at?.message} {...form.register("occurred_at")} />
+        <TextField
+          label="When it happened"
+          type="datetime-local"
+          error={errors.occurred_at?.message}
+          {...form.register("occurred_at")}
+        />
         <TextField label="Follow-up date (optional)" type="date" {...form.register("follow_up_date")} />
         <Button type="submit" variant="primary" loading={log.isPending}>
           Log activity

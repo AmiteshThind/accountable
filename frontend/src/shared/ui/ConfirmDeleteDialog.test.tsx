@@ -15,7 +15,13 @@ describe("ConfirmDeleteDialog", () => {
         open
         name="Northwind Ltd"
         onClose={onClose}
-        loadImpact={async () => describeImpact([[4, "contact"], [3, "deal"], [27, "activity", "activities"]])}
+        loadImpact={async () =>
+          describeImpact([
+            [4, "contact"],
+            [3, "deal"],
+            [27, "activity", "activities"],
+          ])
+        }
         onConfirm={onConfirm}
       />,
     );
@@ -51,8 +57,18 @@ describe("ConfirmDeleteDialog", () => {
   });
 
   it("words the counts", () => {
-    expect(describeImpact([[1, "contact"], [0, "deal"]])).toBe("This also deletes 1 contact.");
+    expect(
+      describeImpact([
+        [1, "contact"],
+        [0, "deal"],
+      ]),
+    ).toBe("This also deletes 1 contact.");
     expect(describeImpact([[0, "contact"]])).toBe("");
-    expect(describeImpact([[2, "deal"], [1, "activity", "activities"]])).toBe("This also deletes 2 deals and 1 activity.");
+    expect(
+      describeImpact([
+        [2, "deal"],
+        [1, "activity", "activities"],
+      ]),
+    ).toBe("This also deletes 2 deals and 1 activity.");
   });
 });

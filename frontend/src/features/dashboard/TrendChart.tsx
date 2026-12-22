@@ -1,17 +1,35 @@
 import { useState } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import type { Dashboard, MonthFigures } from "../../shared/api/types";
-import { formatMoney, formatMoneyShort, formatMonthLong, formatMonthTick, plural } from "../../shared/lib/format";
+import {
+  formatMoney,
+  formatMoneyShort,
+  formatMonthLong,
+  formatMonthTick,
+  plural,
+} from "../../shared/lib/format";
 import { isOneOf, readStored, writeStored } from "../../shared/lib/storage";
 import { SegmentedControl } from "../../shared/ui/SegmentedControl";
 import styles from "./dashboard.module.css";
 
 export type TrendView = "revenue" | "deals";
 const VIEW_KEY = "dashboard:trend-view";
-const AXIS = { fontFamily: "JetBrains Mono, monospace", fontSize: 11, fill: "rgb(7 59 76 / 60%)" };
-const SEA_GREEN = "#06D6A0";
-const SEA_GREEN_LINE = "#05B386";
-const CORAL = "#F78C6B";
+const AXIS = { fontFamily: "JetBrains Mono, monospace", fontSize: 11, fill: "var(--chart-axis)" };
+// Recharts writes these as SVG attributes, which resolve CSS variables, so the chart follows the mode.
+const SEA_GREEN = "var(--primary)";
+const SEA_GREEN_LINE = "var(--primary-strong)";
+const CORAL = "var(--tertiary)";
+const DOT_CENTER = "var(--panel)";
 
 interface TooltipProps {
   active?: boolean;
@@ -26,7 +44,9 @@ function ChartTooltip({ active, payload, view }: TooltipProps) {
     <div className={styles.tooltip}>
       <div className={styles.tooltipLabel}>{formatMonthLong(month.month)}</div>
       <div className={styles.tooltipValue}>
-        {view === "revenue" ? `${formatMoney(month.revenue_won)} · ${plural(month.won, "deal")}` : `${month.won} won · ${month.lost} lost`}
+        {view === "revenue"
+          ? `${formatMoney(month.revenue_won)} · ${plural(month.won, "deal")}`
+          : `${month.won} won · ${month.lost} lost`}
       </div>
     </div>
   );
@@ -34,14 +54,20 @@ function ChartTooltip({ active, payload, view }: TooltipProps) {
 
 /** H2, H3: revenue won as a line, or deals won and lost as bars, over the last 12 months. */
 export function TrendChart({ data }: { data: Dashboard }) {
-  const [view, setView] = useState<TrendView>(() => readStored(VIEW_KEY, "revenue", isOneOf("revenue", "deals")));
+  const [view, setView] = useState<TrendView>(() =>
+    readStored(VIEW_KEY, "revenue", isOneOf("revenue", "deals")),
+  );
   const change = (next: TrendView) => {
     setView(next);
     writeStored(VIEW_KEY, next);
   };
   const series = data.series;
   const totals = data.totals_12_months;
-  const ticks = (month: string) => formatMonthTick(month, series.findIndex((m) => m.month === month));
+  const ticks = (month: string) =>
+    formatMonthTick(
+      month,
+      series.findIndex((m) => m.month === month),
+    );
 
   return (
     <section className="panel" aria-labelledby="trend-title">
@@ -108,10 +134,27 @@ export function TrendChart({ data }: { data: Dashboard }) {
                     <stop offset="1" stopColor={SEA_GREEN} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid vertical={false} stroke="rgb(7 59 76 / 8%)" />
-                <XAxis dataKey="month" tickFormatter={ticks} tick={AXIS} axisLine={false} tickLine={false} interval={0} dy={8} />
-                <YAxis tickFormatter={formatMoneyShort} tick={AXIS} axisLine={false} tickLine={false} width={56} />
-                <Tooltip content={<ChartTooltip view="revenue" />} cursor={{ stroke: "rgb(7 59 76 / 20%)" }} />
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis
+                  dataKey="month"
+                  tickFormatter={ticks}
+                  tick={AXIS}
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  dy={8}
+                />
+                <YAxis
+                  tickFormatter={formatMoneyShort}
+                  tick={AXIS}
+                  axisLine={false}
+                  tickLine={false}
+                  width={56}
+                />
+                <Tooltip
+                  content={<ChartTooltip view="revenue" />}
+                  cursor={{ stroke: "var(--chart-cursor)" }}
+                />
                 <Area
                   type="linear"
                   dataKey="revenue_won"
@@ -119,19 +162,47 @@ export function TrendChart({ data }: { data: Dashboard }) {
                   stroke={SEA_GREEN_LINE}
                   strokeWidth={2.5}
                   fill="url(#revenueFill)"
-                  dot={{ r: 3.5, fill: "#fff", stroke: SEA_GREEN_LINE, strokeWidth: 2 }}
-                  activeDot={{ r: 5, fill: SEA_GREEN_LINE, stroke: "#fff", strokeWidth: 2 }}
+                  dot={{ r: 3.5, fill: DOT_CENTER, stroke: SEA_GREEN_LINE, strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: SEA_GREEN_LINE, stroke: DOT_CENTER, strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
               </AreaChart>
             ) : (
-              <BarChart data={series} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barGap={3} barCategoryGap="28%">
-                <CartesianGrid vertical={false} stroke="rgb(7 59 76 / 8%)" />
-                <XAxis dataKey="month" tickFormatter={ticks} tick={AXIS} axisLine={false} tickLine={false} interval={0} dy={8} />
+              <BarChart
+                data={series}
+                margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+                barGap={3}
+                barCategoryGap="28%"
+              >
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis
+                  dataKey="month"
+                  tickFormatter={ticks}
+                  tick={AXIS}
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  dy={8}
+                />
                 <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} width={32} />
-                <Tooltip content={<ChartTooltip view="deals" />} cursor={{ fill: "rgb(7 59 76 / 5%)" }} />
-                <Bar dataKey="won" name="Won" fill={SEA_GREEN} radius={[3, 3, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="lost" name="Lost" fill={CORAL} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Tooltip
+                  content={<ChartTooltip view="deals" />}
+                  cursor={{ fill: "var(--chart-cursor-fill)" }}
+                />
+                <Bar
+                  dataKey="won"
+                  name="Won"
+                  fill={SEA_GREEN}
+                  radius={[3, 3, 0, 0]}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="lost"
+                  name="Lost"
+                  fill={CORAL}
+                  radius={[3, 3, 0, 0]}
+                  isAnimationActive={false}
+                />
               </BarChart>
             )}
           </ResponsiveContainer>

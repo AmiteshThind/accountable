@@ -23,6 +23,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 
 [tool.ruff]
@@ -31,8 +32,11 @@ target-version = "py312"
 extend-exclude = ["frontend", "e2e", "node_modules", "community_contributions", "course"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "C90"]
 ignore = ["S101", "B008", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
 "backend/tests/**" = ["S", "E501"]
@@ -45,6 +49,9 @@ pythonVersion = "3.12"
 typeCheckingMode = "standard"
 venvPath = "."
 venv = ".venv"
+
+[tool.ty.src]
+include = ["backend"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]

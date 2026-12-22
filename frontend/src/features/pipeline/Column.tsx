@@ -42,7 +42,15 @@ export function countText(shown: number, total: number, filtered: boolean): stri
   return filtered ? `${shown} of ${total}` : String(total);
 }
 
-export function Column({ stage, deals, visible, filtered, collapsed = false, onToggleCollapse, onAdd }: ColumnProps) {
+export function Column({
+  stage,
+  deals,
+  visible,
+  filtered,
+  collapsed = false,
+  onToggleCollapse,
+  onAdd,
+}: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: `column:${stage}` });
   const sum = totals(deals);
   const closed = isClosed(stage);
@@ -57,7 +65,13 @@ export function Column({ stage, deals, visible, filtered, collapsed = false, onT
         aria-label={`${label}, collapsed, ${count} deals, ${formatMoney(sum.value)}`}
         data-testid={`column-${stage}`}
       >
-        <button type="button" className={styles.collapseButton} style={{ marginLeft: 0 }} aria-label={`Expand ${label}`} onClick={() => onToggleCollapse?.(false)}>
+        <button
+          type="button"
+          className={styles.collapseButton}
+          style={{ marginLeft: 0 }}
+          aria-label={`Expand ${label}`}
+          onClick={() => onToggleCollapse?.(false)}
+        >
           <ChevronRight size={16} aria-hidden="true" />
         </button>
         <div className={styles.verticalLabel}>
@@ -85,11 +99,22 @@ export function Column({ stage, deals, visible, filtered, collapsed = false, onT
           <h2 id={`column-title-${stage}`} className={styles.stageName}>
             {label}
           </h2>
-          <span className={styles.count} data-testid="column-count" aria-label={filtered ? `${visible.length} of ${deals.length} deals shown` : `${deals.length} deals`}>
+          <span
+            className={styles.count}
+            data-testid="column-count"
+            aria-label={
+              filtered ? `${visible.length} of ${deals.length} deals shown` : `${deals.length} deals`
+            }
+          >
             {count}
           </span>
           {closed ? (
-            <button type="button" className={styles.collapseButton} aria-label={`Collapse ${label}`} onClick={() => onToggleCollapse?.(true)}>
+            <button
+              type="button"
+              className={styles.collapseButton}
+              aria-label={`Collapse ${label}`}
+              onClick={() => onToggleCollapse?.(true)}
+            >
               <ChevronLeft size={16} aria-hidden="true" />
             </button>
           ) : (
@@ -120,11 +145,20 @@ export function Column({ stage, deals, visible, filtered, collapsed = false, onT
           {visible.map((deal) => (
             <DealCard key={deal.id} deal={deal} />
           ))}
-          {visible.length === 0 && <li className={styles.emptyColumn}>{filtered && deals.length > 0 ? "No matching deals" : "Drop a deal here"}</li>}
+          {visible.length === 0 && (
+            <li className={styles.emptyColumn}>
+              {filtered && deals.length > 0 ? "No matching deals" : "Drop a deal here"}
+            </li>
+          )}
         </ul>
       </SortableContext>
       {!closed && onAdd && (
-        <Button variant="soft" icon={<Plus aria-hidden="true" />} onClick={() => onAdd(stage)} aria-label={`Add deal in ${label}`}>
+        <Button
+          variant="soft"
+          icon={<Plus aria-hidden="true" />}
+          onClick={() => onAdd(stage)}
+          aria-label={`Add deal in ${label}`}
+        >
           Add deal
         </Button>
       )}

@@ -42,7 +42,10 @@ export function useDeleteRecord(kind: RecordKind) {
       await client.cancelQueries({ predicate: (q) => own(q.queryKey) });
       then?.();
       await client.invalidateQueries({ predicate: (q) => !own(q.queryKey) });
-      setTimeout(() => client.removeQueries({ predicate: (q) => own(q.queryKey) && q.getObserversCount() === 0 }), 0);
+      setTimeout(
+        () => client.removeQueries({ predicate: (q) => own(q.queryKey) && q.getObserversCount() === 0 }),
+        0,
+      );
     },
   });
 }

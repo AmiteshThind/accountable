@@ -28,7 +28,13 @@ export function SafeLink({ href, children, className }: SafeLinkProps) {
   const text = children ?? (href ? displayUrl(href) : "");
   if (!safe) return <span className={className}>{text}</span>;
   return (
-    <a href={safe} target="_blank" rel="noopener noreferrer" className={className} onClick={(e) => e.stopPropagation()}>
+    <a
+      href={safe}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+      onClick={(e) => e.stopPropagation()}
+    >
       {text}
     </a>
   );
