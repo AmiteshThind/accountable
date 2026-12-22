@@ -36,24 +36,25 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     throw new ApiError(0, OFFLINE_MESSAGE);
   }
   if (response.status === 204) return undefined as T;
-  let data: unknown = null;
-  try {
-    data = await response.json();
-  } catch {
-    data = null;
-  }
-  if (!response.ok) {
-    const detail =
-      data && typeof data === "object" && "detail" in data && typeof data.detail === "string"
-        ? data.detail
-        : "Something went wrong. Try again.";
-    const fields =
-      data && typeof data === "object" && "fields" in data && data.fields && typeof data.fields === "object"
-        ? (data.fields as Record<string, string>)
-        : {};
-    throw new ApiError(response.status, detail, fields);
-  }
+  const data = await readJson(response);
+  if (!response.ok) throw errorFromReply(response.status, data);
   return data as T;
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+function errorFromReply(status: number, data: unknown): ApiError {
+  const reply = data && typeof data === "object" ? (data as { detail?: unknown; fields?: unknown }) : {};
+  const detail = typeof reply.detail === "string" ? reply.detail : "Something went wrong. Try again.";
+  const fields =
+    reply.fields && typeof reply.fields === "object" ? (reply.fields as Record<string, string>) : {};
+  return new ApiError(status, detail, fields);
 }
 
 export const api = {

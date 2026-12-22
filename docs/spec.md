@@ -1,10 +1,46 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-This spec turns `docs/intent.md` into requirements and a design for the MVP. Where they differ, the intent wins and this spec should be fixed. The stack is in `docs/TECH_STACK.md`, and the look follows the brand skill (`.claude/skills/brand`).
+This spec describes the whole of Accountable as it stands today: what it does, how it looks and how it's built. It's the authority on the product. Each change has its own intent and plan in `docs/changes/<branch name>/`, and a change that alters the product updates this spec as part of the change. The stack is in `docs/TECH_STACK.md`, and the look follows the brand skill (`.claude/skills/brand`).
+
+## Problem
+
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+
+## Product
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
+
+It has five sections:
+
+- **Dashboard**, the landing page: how sales are going at a glance (H1–H7).
+- **Organizations**: the companies we do business with, each with its contacts and deals.
+- **Contacts**: the people we deal with, including leads and customers, each with their organization and a timeline of everything that has happened with them.
+- **Deals**: the potential sales, each with its stage, value, close date and timeline.
+- **Pipeline**: the deals as cards on a board, one column per stage, moved by dragging (B1–B10).
+
+### Users and systems
+
+- One salesperson, using Accountable on their own computer every day. The rest of the sales team may join later.
+- No other systems are involved.
+
+### Constraints
+
+- The technology in `docs/TECH_STACK.md`.
+- Runs locally with one documented command on Mac, Linux and Windows, and needs no internet connection, including for its fonts.
+- Every change is kept across a refresh and a restart. One documented command resets the data to the sample data.
+- Stays quick and smooth with up to about 1,000 records of each kind.
+
+### Not in the product
+
+- Sign-in, user accounts, several users sharing data, or a record of who did what.
+- Access from anywhere but the computer it runs on.
+- A dark mode or a layout for phones.
+- AI features; email, calendar or phone integrations.
+- Currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Decisions
 
-These were concerns raised while writing this spec, and they were agreed on 2026-12-21. The ones that change what the product does are also in `docs/intent.md`.
+These were concerns raised while the product was specified, and they were agreed on 2026-12-21.
 
 1. **Stage colors.** The brand has five colors but there are six stages, and Raspberry is also the alert color. Stages are colored New = Cerulean, Qualified = Marigold, Proposal = Coral, Negotiation = Midnight, Won = Sea Green and Lost = a neutral grey. Raspberry is kept only for late and overdue, so Won reads as green and alerts as red. This breaks the brand's usual color order on purpose.
 2. **Contrast.** White on Cerulean (about 4.0:1) and white on Raspberry (about 3.6:1) fail WCAG AA for small text, and Sea Green, Marigold and Coral are too light for text on white. Small text uses the darker text shades in [Colors](#colors). Badges use a light tint of the color behind its darker text shade. White on Cerulean or Raspberry is only used for text 14px bold or larger.
@@ -16,7 +52,7 @@ These were concerns raised while writing this spec, and they were agreed on 2026
 8. **A deal's main contact.** The contact picker on a deal shows only contacts at the deal's organization. If a contact later moves to another organization, their existing deals keep them.
 9. **Contact status.** Status is only changed by hand. Winning a deal doesn't turn its contact into a customer.
 10. **Sample data dates.** The seed builds every date relative to the day it runs, using a fixed random seed, so the data is the same each time apart from the dates and never looks out of date.
-11. **"Visually stunning".** This can't be tested by machine. Success criterion 8 covers it with a hands-on check, and the plan includes a design review pass as well as tests.
+11. **"Visually stunning".** This can't be tested by machine. It's covered by a check by hand (see [Testing](#testing)) as well as by tests.
 12. **Foreign keys.** SQLite only enforces foreign keys when told to, and the delete rules depend on cascades. `PRAGMA foreign_keys = ON` runs on every connection, and every delete rule has a test.
 
 ## Requirements
@@ -70,6 +106,7 @@ Each requirement has an ID so tests and reviews can refer to it.
   - Organizations: Name, Industry, Website, Contacts (count), Open deals (count), Open value.
   - Contacts: Name, Organization, Job title, Email, Phone, Status. Plus a status filter: All, Lead, Qualified, Customer.
   - Deals: Name, Organization, Main contact, Stage, Value, Probability, Expected, Close date. Late deals show a "Late" badge and their close date in the alert color.
+  - Below 1280px wide, less important columns hide (Main contact and Expected on Deals, Job title and Phone on Contacts), and the table scrolls inside its panel if it still needs to.
 - **T7** Each table shows a helpful empty state when there are no rows, or no rows match the search.
 
 ### Record pages
@@ -115,7 +152,7 @@ Each requirement has an ID so tests and reviews can refer to it.
 
 ### Local security
 
-There's no sign-in in the MVP, so these rules protect the data from other websites open in the same browser, and from harmful text saved in records. Rules that only matter once the app is deployed, such as sign-in and rate limits, are left for the deployment intent.
+There's no sign-in, so these rules protect the data from other websites open in the same browser, and from harmful text saved in records. Rules that only matter once the app is deployed, such as sign-in and rate limits, are left until the app is deployed.
 
 - **X1** The backend and the Vite dev server listen on `127.0.0.1` only. The backend refuses to start on any other address unless `ACCOUNTABLE_ALLOW_REMOTE=1` is set on purpose.
 - **X2** Requests whose `Host` header isn't `localhost` or `127.0.0.1` (with any port) are refused with 400. This blocks DNS rebinding.
@@ -140,6 +177,8 @@ There's no sign-in in the MVP, so these rules protect the data from other websit
 
 ## Design
 
+The look follows Accountable's brand guidelines, which take priority over any general design guidance. Where the brand's colors would clash with meaning or fail contrast, the adjustment is recorded here (Decisions 1 and 2).
+
 The chosen design is **option D** in `docs/mockups/`: `option-d-dashboard.png` (the Revenue won view), `option-d-dashboard-deals.png` (the Deals won and lost view) and `option-d-pipeline.png`. Build to those screenshots and this section. Where they differ, this section wins. Options A to C are earlier options, kept for reference.
 
 ### Visual language
@@ -151,7 +190,7 @@ The chosen design is **option D** in `docs/mockups/`: `option-d-dashboard.png` (
 | `--bg` | `#F0F4F5` | Page background |
 | `--panel` | `#FFFFFF` | Panels, cards, tables, dialogs |
 | `--ink` | Midnight `#073B4C` | Body text, headings, icons |
-| `--ink-muted` | `#073B4C` at 65% | Secondary text, table headers |
+| `--ink-muted` | `#073B4C` at 72% | Secondary text, table headers (at least 4.7:1) |
 | `--line` | `#073B4C` at 8% | Row dividers inside tables only |
 | `--primary` | Sea Green `#06D6A0` | Primary buttons (Midnight text), Won, positive change |
 | `--primary-text` | `#04795B` | Sea Green as text on white (5.5:1) |
@@ -164,6 +203,7 @@ The chosen design is **option D** in `docs/mockups/`: `option-d-dashboard.png` (
 | `--alert` | Raspberry `#EF476F` | Late, overdue, delete actions |
 | `--alert-text` | `#C42850` | Raspberry as small text (5.6:1) |
 | `--neutral` | `#9AAEB5` | Lost stage, disabled states |
+| `--neutral-text` | `#4A636C` | Lost as text, such as its badge |
 
 - Badges and stage chips use the color at about 16% opacity behind its `-text` shade.
 - Every color sits in a CSS variable. Dark-mode values (`#04232E` page, black panels, Sea Mist ink) can be added later without touching components.
@@ -342,11 +382,11 @@ All under `/api`, JSON in and out.
 
 ### Commands
 
-As in `docs/TECH_STACK.md`: `npm run dev` (backend and frontend together, using `concurrently`), `npm test` and `npm run seed`. `docs/STATUS.md` will explain how to install and run the app.
+As in `docs/TECH_STACK.md`: `npm run dev` (backend and frontend together, using `concurrently`), `npm test` and `npm run seed`. `docs/STATUS.md` explains how to install and run the app.
 
 ## Testing
 
 - **Backend (pytest)**: every rule R1–R8 and D1–D5 is tested, plus create, read, update and delete for each record, timeline contents and order, the move endpoint and renumbering, dashboard figures checked against hand-counted fixtures, and the seed meeting S1–S4. Each test uses its own temporary database.
 - **Frontend (Vitest)**: money and date formatting, late and overdue logic, table search and sort, form validation, and pipeline totals after an optimistic move.
-- **End to end (Playwright with installed Chrome)**: one test per success criterion in the intent. These cover adding, searching, sorting, editing and deleting each record; status filtering; dragging between and within columns and checking it survives a reload; adding a deal in a column; logging an activity and marking a follow-up done; the dashboard updating after a deal is won; the trend chart switching between its two views; and the pipeline filter. Each test fails if anything is written to the browser console's error log. The e2e tests start the app on their own ports against a fresh seeded test database.
-- **By hand (success criterion 8)**: before calling it done, someone uses every section and action in a real browser, checks each screen against this design and the brand, and confirms the console is clean.
+- **End to end (Playwright with installed Chrome)**: these cover adding, searching, sorting, editing and deleting each record; status filtering; dragging between and within columns and checking it survives a reload; adding a deal in a column; logging an activity and marking a follow-up done; the dashboard updating after a deal is won; the trend chart switching between its two views; the pipeline filter; local security; the keyboard; the 1024px layout; and performance with about 1,000 records of each kind. Each test fails if anything is written to the browser console's error log, and runs an axe accessibility check on each page it opens. The e2e tests start the app on their own ports against a fresh seeded test database.
+- **By hand**: before a change that touches the UI is called done, someone uses the affected sections and actions in a real browser the way a salesperson would, checks each screen against this design and the brand, and confirms the console is clean. Passing tests is necessary, but it isn't enough.

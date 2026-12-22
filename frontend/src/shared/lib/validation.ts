@@ -8,17 +8,7 @@ export function websiteProblem(input: string): string | null {
   const value = input.trim();
   if (!value) return null;
   if (/\s/.test(value)) return "Enter a web address like example.com, with no spaces.";
-  if (value.includes("://")) {
-    if (!/^https?:\/\//i.test(value)) return SCHEME_MESSAGE;
-  } else {
-    const match = /^([a-z][a-z0-9+.-]*):/i.exec(value);
-    if (match) {
-      const scheme = match[1] ?? "";
-      const port = value.slice(match[0].length).split("/")[0] ?? "";
-      const isHostWithPort = scheme.includes(".") || (scheme.toLowerCase() === "localhost" && /^\d+$/.test(port));
-      if (!isHostWithPort) return SCHEME_MESSAGE;
-    }
-  }
+  if (!hasAllowedScheme(value)) return SCHEME_MESSAGE;
   try {
     const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
     const host = url.hostname;
@@ -27,6 +17,16 @@ export function websiteProblem(input: string): string | null {
     return WEBSITE_MESSAGE;
   }
   return null;
+}
+
+// "example.com:8080" and "localhost:3000" look like a scheme but are a host and port.
+function hasAllowedScheme(value: string): boolean {
+  if (value.includes("://")) return /^https?:\/\//i.test(value);
+  const match = /^([a-z][a-z0-9+.-]*):/i.exec(value);
+  if (!match) return true;
+  const scheme = match[1] ?? "";
+  const port = value.slice(match[0].length).split("/")[0] ?? "";
+  return scheme.includes(".") || (scheme.toLowerCase() === "localhost" && /^\d+$/.test(port));
 }
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/;

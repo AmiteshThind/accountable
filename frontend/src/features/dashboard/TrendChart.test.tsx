@@ -8,7 +8,12 @@ import { TrendChart } from "./TrendChart";
 
 const data = {
   today: "2026-12-21",
-  series: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, "0")}`, revenue_won: 10_000 * (i + 1), won: 2, lost: 1 })),
+  series: Array.from({ length: 12 }, (_, i) => ({
+    month: `2026-${String(i + 1).padStart(2, "0")}`,
+    revenue_won: 10_000 * (i + 1),
+    won: 2,
+    lost: 1,
+  })),
   totals_12_months: { revenue_won: 811_900, won: 74, lost: 34 },
 } as unknown as Dashboard;
 

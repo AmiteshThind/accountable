@@ -1,4 +1,11 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import {
+  forwardRef,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 import styles from "./Field.module.css";
 
 interface FieldShellProps {
@@ -6,7 +13,12 @@ interface FieldShellProps {
   error?: string | undefined;
   hint?: string | undefined;
   required?: boolean | undefined;
-  children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string; className: string }) => ReactNode;
+  children: (props: {
+    id: string;
+    "aria-invalid": boolean;
+    "aria-describedby"?: string;
+    className: string;
+  }) => ReactNode;
 }
 
 function FieldShell({ label, error, hint, required, children }: FieldShellProps) {
@@ -39,26 +51,26 @@ function FieldShell({ label, error, hint, required, children }: FieldShellProps)
 
 type Common = { label: string; error?: string | undefined; hint?: string | undefined; required?: boolean };
 
-export const TextField = forwardRef<HTMLInputElement, Common & InputHTMLAttributes<HTMLInputElement>>(function TextField(
-  { label, error, hint, required, ...rest },
-  ref,
-) {
-  return (
-    <FieldShell label={label} error={error} hint={hint} required={required}>
-      {(props) => <input ref={ref} {...rest} {...props} />}
-    </FieldShell>
-  );
-});
-
-export const TextAreaField = forwardRef<HTMLTextAreaElement, Common & TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  function TextAreaField({ label, error, hint, required, ...rest }, ref) {
+export const TextField = forwardRef<HTMLInputElement, Common & InputHTMLAttributes<HTMLInputElement>>(
+  function TextField({ label, error, hint, required, ...rest }, ref) {
     return (
       <FieldShell label={label} error={error} hint={hint} required={required}>
-        {(props) => <textarea ref={ref} {...rest} {...props} />}
+        {(props) => <input ref={ref} {...rest} {...props} />}
       </FieldShell>
     );
   },
 );
+
+export const TextAreaField = forwardRef<
+  HTMLTextAreaElement,
+  Common & TextareaHTMLAttributes<HTMLTextAreaElement>
+>(function TextAreaField({ label, error, hint, required, ...rest }, ref) {
+  return (
+    <FieldShell label={label} error={error} hint={hint} required={required}>
+      {(props) => <textarea ref={ref} {...rest} {...props} />}
+    </FieldShell>
+  );
+});
 
 export const SelectField = forwardRef<
   HTMLSelectElement,

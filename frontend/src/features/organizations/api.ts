@@ -13,16 +13,24 @@ export interface OrganizationInput {
 }
 
 export function useOrganizations() {
-  return useQuery({ queryKey: queryKeys.organizations, queryFn: () => api.get<Organization[]>("/organizations") });
+  return useQuery({
+    queryKey: queryKeys.organizations,
+    queryFn: () => api.get<Organization[]>("/organizations"),
+  });
 }
 
 export function useOrganization(id: number) {
-  return useQuery({ queryKey: queryKeys.organization(id), queryFn: () => api.get<OrganizationDetail>(`/organizations/${id}`) });
+  return useQuery({
+    queryKey: queryKeys.organization(id),
+    queryFn: () => api.get<OrganizationDetail>(`/organizations/${id}`),
+  });
 }
 
 export function useSaveOrganization() {
   return useSave(({ id, body }: { id?: number; body: OrganizationInput }) =>
-    id ? api.patch<Organization>(`/organizations/${id}`, body) : api.post<Organization>("/organizations", body),
+    id
+      ? api.patch<Organization>(`/organizations/${id}`, body)
+      : api.post<Organization>("/organizations", body),
   );
 }
 

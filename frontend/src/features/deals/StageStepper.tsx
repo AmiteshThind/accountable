@@ -13,7 +13,8 @@ interface StageStepperProps {
 /** New → Negotiation as steps, with Won and Lost as buttons on the right (P3). */
 export function StageStepper({ stage, onChange, busy }: StageStepperProps) {
   const currentIndex = OPEN_STAGES.indexOf(stage);
-  const closedClass = (s: Stage) => (s === stage ? (s === "won" ? styles.wonCurrent : styles.lostCurrent) : "");
+  const closedClass = (s: Stage) =>
+    s === stage ? (s === "won" ? styles.wonCurrent : styles.lostCurrent) : "";
   return (
     <nav className={styles.stepper} aria-label="Stage">
       <ol className={styles.steps}>
@@ -31,7 +32,15 @@ export function StageStepper({ stage, onChange, busy }: StageStepperProps) {
                   disabled={busy || current}
                   onClick={() => onChange(s)}
                 >
-                  {done ? <Check size={14} aria-hidden="true" /> : <span className="dot" style={{ background: current ? "#fff" : stageColor(s) }} aria-hidden="true" />}
+                  {done ? (
+                    <Check size={14} aria-hidden="true" />
+                  ) : (
+                    <span
+                      className="dot"
+                      style={{ background: current ? "#fff" : stageColor(s) }}
+                      aria-hidden="true"
+                    />
+                  )}
                   {STAGE_LABELS[s]}
                 </button>
               </li>
@@ -49,7 +58,11 @@ export function StageStepper({ stage, onChange, busy }: StageStepperProps) {
               disabled={busy || s === stage}
               onClick={() => onChange(s)}
             >
-              <span className="dot" style={{ background: s === stage ? "currentColor" : stageColor(s) }} aria-hidden="true" />
+              <span
+                className="dot"
+                style={{ background: s === stage ? "currentColor" : stageColor(s) }}
+                aria-hidden="true"
+              />
               {s === stage ? STAGE_LABELS[s] : `Mark ${STAGE_LABELS[s].toLowerCase()}`}
             </button>
           </li>

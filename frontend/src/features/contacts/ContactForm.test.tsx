@@ -7,7 +7,10 @@ import { ContactForm } from "./ContactForm";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const orgs = [makeOrganization({ id: 1, name: "Northwind Foods" }), makeOrganization({ id: 2, name: "Harbor Health" })];
+const orgs = [
+  makeOrganization({ id: 1, name: "Northwind Foods" }),
+  makeOrganization({ id: 2, name: "Harbor Health" }),
+];
 
 describe("ContactForm", () => {
   it("requires a name and checks the email", async () => {
@@ -35,11 +38,20 @@ describe("ContactForm", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const [, init] = fetch.mock.calls.find(([, i]) => i?.method === "POST")!;
-    expect(JSON.parse(String(init!.body))).toMatchObject({ name: "Priya Shah", organization_id: 2, status: "lead", email: null });
+    expect(JSON.parse(String(init!.body))).toMatchObject({
+      name: "Priya Shah",
+      organization_id: 2,
+      status: "lead",
+      email: null,
+    });
   });
 
   it("counts contacts by status for the filter", () => {
-    const counts = statusCounts([makeContact({ status: "lead" }), makeContact({ status: "lead" }), makeContact({ status: "customer" })]);
+    const counts = statusCounts([
+      makeContact({ status: "lead" }),
+      makeContact({ status: "lead" }),
+      makeContact({ status: "customer" }),
+    ]);
     expect(counts).toEqual({ all: 3, lead: 2, qualified: 0, customer: 1 });
   });
 });

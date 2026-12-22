@@ -6,7 +6,12 @@ import type { Deal, Stage } from "../../shared/api/types";
 import { makeDeal, renderWithProviders } from "../../test/render";
 import { Column, countText, useCollapsed } from "./Column";
 
-function renderColumn(stage: Stage, deals: Deal[], visible = deals, extra: Partial<Parameters<typeof Column>[0]> = {}) {
+function renderColumn(
+  stage: Stage,
+  deals: Deal[],
+  visible = deals,
+  extra: Partial<Parameters<typeof Column>[0]> = {},
+) {
   return renderWithProviders(
     <DndContext>
       <Column stage={stage} deals={deals} visible={visible} filtered={visible !== deals} {...extra} />
@@ -15,8 +20,24 @@ function renderColumn(stage: Stage, deals: Deal[], visible = deals, extra: Parti
 }
 
 const deals = [
-  makeDeal({ id: 1, name: "ERP integration", stage: "proposal", value: 120_000, probability: 40, expected: 48_000 }),
-  makeDeal({ id: 2, name: "Loyalty app", stage: "proposal", value: 38_000, probability: 40, expected: 15_200, late: true, close_date: "2026-12-12" }),
+  makeDeal({
+    id: 1,
+    name: "ERP integration",
+    stage: "proposal",
+    value: 120_000,
+    probability: 40,
+    expected: 48_000,
+  }),
+  makeDeal({
+    id: 2,
+    name: "Loyalty app",
+    stage: "proposal",
+    value: 38_000,
+    probability: 40,
+    expected: 15_200,
+    late: true,
+    close_date: "2026-12-12",
+  }),
 ];
 
 describe("Column", () => {

@@ -23,12 +23,18 @@ interface TimelineProps {
 /** A record's history, newest first (P4). */
 export function Timeline({ activities, showRecordFor }: TimelineProps) {
   if (activities.length === 0) {
-    return <EmptyState line="Nothing logged yet." hint="Log a note, call or email above to start the history." />;
+    return (
+      <EmptyState line="Nothing logged yet." hint="Log a note, call or email above to start the history." />
+    );
   }
   return (
     <ol className={styles.timeline} aria-label="Timeline">
       {activities.map((activity) => (
-        <TimelineEntry key={activity.id} activity={activity} showRecord={showRecordFor === activity.record.kind} />
+        <TimelineEntry
+          key={activity.id}
+          activity={activity}
+          showRecord={showRecordFor === activity.record.kind}
+        />
       ))}
     </ol>
   );
@@ -79,8 +85,7 @@ export function TimelineEntry({ activity, showRecord }: { activity: Activity; sh
               onChange={(event) => toggleDone(event.target.checked)}
             />
             <span className={activity.done ? styles.doneText : undefined}>
-              Follow up{" "}
-              <span className="mono">{formatDueDate(activity.follow_up_date)}</span>
+              Follow up <span className="mono">{formatDueDate(activity.follow_up_date)}</span>
               {state === "overdue" && " · overdue"}
             </span>
           </label>

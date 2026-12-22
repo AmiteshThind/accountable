@@ -51,7 +51,10 @@ export function KeyFigures({ data }: { data: Dashboard }) {
       </div>
       <div className={`panel ${styles.kpi}`}>
         <span className="label">Overdue follow-ups</span>
-        <span className={`${styles.kpiValue} ${k.overdue_follow_ups > 0 ? "alert-text" : ""}`} data-testid="kpi-overdue">
+        <span
+          className={`${styles.kpiValue} ${k.overdue_follow_ups > 0 ? "alert-text" : ""}`}
+          data-testid="kpi-overdue"
+        >
           {k.overdue_follow_ups}
         </span>
         <span className={styles.kpiContext}>{k.follow_ups_due_this_week} due this week</span>

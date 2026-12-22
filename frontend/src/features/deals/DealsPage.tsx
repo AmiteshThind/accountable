@@ -18,7 +18,8 @@ import { dealImpact, useDeals, useDeleteDeal } from "./api";
 import { DealForm } from "./DealForm";
 
 const column = createColumnHelper<Deal>();
-const byStageOrder = (a: Row<Deal>, b: Row<Deal>) => STAGES.indexOf(a.original.stage) - STAGES.indexOf(b.original.stage);
+const byStageOrder = (a: Row<Deal>, b: Row<Deal>) =>
+  STAGES.indexOf(a.original.stage) - STAGES.indexOf(b.original.stage);
 
 export function DealsPage() {
   const deals = useDeals();
@@ -36,7 +37,11 @@ export function DealsPage() {
         header: "Name",
         cell: (info) => (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <Link to={`/deals/${info.row.original.id}`} className={tableStyles.primaryLink} onClick={(e) => e.stopPropagation()}>
+            <Link
+              to={`/deals/${info.row.original.id}`}
+              className={tableStyles.primaryLink}
+              onClick={(e) => e.stopPropagation()}
+            >
               {info.getValue()}
             </Link>
             {info.row.original.late && <LateBadge />}
@@ -44,21 +49,41 @@ export function DealsPage() {
         ),
       }),
       column.accessor("organization_name", { header: "Organization" }),
-      column.accessor((d) => d.contact_name ?? "", { id: "contact", header: "Main contact", meta: { optional: true } }),
+      column.accessor((d) => d.contact_name ?? "", {
+        id: "contact",
+        header: "Main contact",
+        meta: { optional: true },
+      }),
       column.accessor((d) => STAGE_LABELS[d.stage], {
         id: "stage",
         header: "Stage",
         sortingFn: byStageOrder,
         cell: (info) => <StageChip stage={info.row.original.stage} />,
       }),
-      column.accessor("value", { header: "Value", meta: { numeric: true }, cell: (info) => formatMoney(info.getValue()) }),
-      column.accessor("probability", { header: "Probability", meta: { numeric: true }, cell: (info) => formatPercent(info.getValue()) }),
-      column.accessor("expected", { header: "Expected", meta: { numeric: true, optional: true }, cell: (info) => formatMoney(info.getValue()) }),
+      column.accessor("value", {
+        header: "Value",
+        meta: { numeric: true },
+        cell: (info) => formatMoney(info.getValue()),
+      }),
+      column.accessor("probability", {
+        header: "Probability",
+        meta: { numeric: true },
+        cell: (info) => formatPercent(info.getValue()),
+      }),
+      column.accessor("expected", {
+        header: "Expected",
+        meta: { numeric: true, optional: true },
+        cell: (info) => formatMoney(info.getValue()),
+      }),
       column.accessor((d) => d.close_date ?? "", {
         id: "close_date",
         header: "Close date",
         meta: { numeric: true },
-        cell: (info) => <span className={info.row.original.late ? "alert-text" : undefined}>{formatDate(info.row.original.close_date)}</span>,
+        cell: (info) => (
+          <span className={info.row.original.late ? "alert-text" : undefined}>
+            {formatDate(info.row.original.close_date)}
+          </span>
+        ),
       }),
     ],
     [],

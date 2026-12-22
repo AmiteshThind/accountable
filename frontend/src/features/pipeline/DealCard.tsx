@@ -30,7 +30,11 @@ export function CardBody({ deal }: { deal: Deal }) {
         <span className={styles.footFigures}>
           {formatPercent(deal.probability)} · {formatMoney(deal.expected)} exp.
         </span>
-        {deal.close_date && <span className={deal.late ? styles.lateDate : styles.date}>{formatCompactDate(deal.close_date)}</span>}
+        {deal.close_date && (
+          <span className={deal.late ? styles.lateDate : styles.date}>
+            {formatCompactDate(deal.close_date)}
+          </span>
+        )}
       </div>
     </>
   );
@@ -42,7 +46,9 @@ export function CardBody({ deal }: { deal: Deal }) {
  */
 export function DealCard({ deal }: { deal: Deal }) {
   const navigate = useNavigate();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  });
   const style = { transform: CSS.Translate.toString(transform), transition };
   const open = () => navigate(`/deals/${deal.id}`);
 

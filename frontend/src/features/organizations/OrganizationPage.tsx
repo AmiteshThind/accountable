@@ -75,7 +75,11 @@ export function OrganizationPage() {
             <div className={styles.sectionHead}>
               <h2 id="notes-title">Notes</h2>
             </div>
-            {org.notes ? <p className={styles.notes}>{org.notes}</p> : <p className={styles.emptyLine}>No notes yet.</p>}
+            {org.notes ? (
+              <p className={styles.notes}>{org.notes}</p>
+            ) : (
+              <p className={styles.emptyLine}>No notes yet.</p>
+            )}
           </section>
           <section className="panel" aria-labelledby="contacts-title">
             <div className={styles.sectionHead}>

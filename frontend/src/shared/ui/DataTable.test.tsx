@@ -10,33 +10,69 @@ interface Row {
   value: number;
 }
 const column = createColumnHelper<Row>();
-const columns = [column.accessor("name", { header: "Name" }), column.accessor("value", { header: "Value", meta: { numeric: true } })];
-const rows = (n: number): Row[] => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `Deal ${String(i + 1).padStart(3, "0")}`, value: (i * 37) % 100 }));
+const columns = [
+  column.accessor("name", { header: "Name" }),
+  column.accessor("value", { header: "Value", meta: { numeric: true } }),
+];
+const rows = (n: number): Row[] =>
+  Array.from({ length: n }, (_, i) => ({
+    id: i + 1,
+    name: `Deal ${String(i + 1).padStart(3, "0")}`,
+    value: (i * 37) % 100,
+  }));
 
 function setup(data: Row[], search = "", extra = {}) {
   const onOpen = vi.fn();
   const utils = render(
-    <DataTable data={data} columns={columns} search={search} noun={["deal", "deals"]} onOpen={onOpen} rowName={(r) => r.name} {...extra} />,
+    <DataTable
+      data={data}
+      columns={columns}
+      search={search}
+      noun={["deal", "deals"]}
+      onOpen={onOpen}
+      rowName={(r) => r.name}
+      {...extra}
+    />,
   );
   return { onOpen, ...utils };
 }
 
-const names = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
+const names = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => within(r).getAllByRole("cell")[0]!.textContent);
 
 describe("DataTable", () => {
   it("filters rows by search across columns", () => {
-    setup([{ id: 1, name: "Acme pilot", value: 5 }, { id: 2, name: "Other", value: 77 }], "ACME");
+    setup(
+      [
+        { id: 1, name: "Acme pilot", value: 5 },
+        { id: 2, name: "Other", value: 77 },
+      ],
+      "ACME",
+    );
     expect(names()).toEqual(["Acme pilot"]);
   });
 
   it("matches numbers too", () => {
-    setup([{ id: 1, name: "A", value: 5 }, { id: 2, name: "B", value: 77 }], "77");
+    setup(
+      [
+        { id: 1, name: "A", value: 5 },
+        { id: 2, name: "B", value: 77 },
+      ],
+      "77",
+    );
     expect(names()).toEqual(["B"]);
   });
 
   it("cycles sorting up, down and off", async () => {
     const user = userEvent.setup();
-    setup([{ id: 1, name: "B", value: 1 }, { id: 2, name: "C", value: 2 }, { id: 3, name: "A", value: 3 }]);
+    setup([
+      { id: 1, name: "B", value: 1 },
+      { id: 2, name: "C", value: 2 },
+      { id: 3, name: "A", value: 3 },
+    ]);
     const header = screen.getByRole("button", { name: /Name/ });
     expect(names()).toEqual(["B", "C", "A"]);
     await user.click(header);

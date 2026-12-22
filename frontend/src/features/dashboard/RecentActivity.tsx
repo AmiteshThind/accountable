@@ -22,7 +22,12 @@ export function RecentActivity({ activities }: { activities: Activity[] }) {
                 <span className={styles.itemTitle}>{a.description}</span>
                 <RecordLink record={a.record} className={styles.itemLink} />
               </div>
-              <time className={styles.itemSide} style={{ fontFamily: "var(--sans)" }} dateTime={a.occurred_at} title={formatDateTime(a.occurred_at)}>
+              <time
+                className={styles.itemSide}
+                style={{ fontFamily: "var(--sans)" }}
+                dateTime={a.occurred_at}
+                title={formatDateTime(a.occurred_at)}
+              >
                 {formatRelative(a.occurred_at)}
               </time>
             </li>

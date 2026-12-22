@@ -10,7 +10,7 @@ from backend.domain.deals import (
     is_late,
     stage_change_text,
 )
-from backend.domain.stages import STAGES
+from backend.domain.stages import STAGES, Stage
 
 TODAY = date(2026, 12, 21)
 
@@ -60,6 +60,6 @@ def test_expected_revenue_is_never_more_than_the_value(value: int, probability: 
 
 
 @given(st.sampled_from(STAGES), st.dates())
-def test_stage_change_always_uses_the_usual_probability(stage: str, close: date) -> None:
-    change = apply_stage_change(stage, close, TODAY)  # type: ignore[arg-type]
-    assert change.probability == default_probability(stage)  # type: ignore[arg-type]
+def test_stage_change_always_uses_the_usual_probability(stage: Stage, close: date) -> None:
+    change = apply_stage_change(stage, close, TODAY)
+    assert change.probability == default_probability(stage)

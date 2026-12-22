@@ -25,8 +25,12 @@ export function useLogActivity() {
 }
 
 export function useUpdateActivity() {
-  return useSave(({ id, ...body }: { id: number } & Partial<Omit<ActivityInput, "contact_id" | "deal_id">> & { done?: boolean }) =>
-    api.patch<Activity>(`/activities/${id}`, body),
+  return useSave(
+    ({
+      id,
+      ...body
+    }: { id: number } & Partial<Omit<ActivityInput, "contact_id" | "deal_id">> & { done?: boolean }) =>
+      api.patch<Activity>(`/activities/${id}`, body),
   );
 }
 

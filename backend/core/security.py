@@ -58,6 +58,67 @@ def _is_json(content_type: str) -> bool:
     return main == "application/json"
 
 
+TOO_LARGE = (413, "That request is too large. The limit is 1 MB.")
+
+
+def _rejection(method: str, headers: dict[str, str]) -> tuple[int, str] | None:
+    """Why a request is refused before its body is read, or None if it may go on."""
+    if not host_is_local(headers.get("host", "")):
+        return 400, "This address isn't allowed. Open Accountable at http://127.0.0.1."
+    length_header = headers.get("content-length")
+    if length_header is not None:
+        try:
+            if int(length_header) > MAX_BODY_BYTES:
+                return TOO_LARGE
+        except ValueError:
+            return 400, "The request has an invalid length."
+    has_body = (length_header not in (None, "0")) or "transfer-encoding" in headers
+    needs_json = method in WRITE_METHODS and (method != "DELETE" or has_body)
+    if needs_json and not _is_json(headers.get("content-type", "")):
+        return 415, "Send the data as JSON (Content-Type: application/json)."
+    return None
+
+
+class _Disconnected(Exception):
+    pass
+
+
+class _TooLarge(Exception):
+    pass
+
+
+async def _read_body(receive: Receive) -> bytes:
+    """Reads the whole body up front, so we can stop at 1 MB even when no length was sent."""
+    body_parts: list[bytes] = []
+    size = 0
+    more = True
+    while more:
+        message = await receive()
+        if message["type"] == "http.disconnect":
+            raise _Disconnected
+        chunk = message.get("body", b"")
+        size += len(chunk)
+        if size > MAX_BODY_BYTES:
+            raise _TooLarge
+        body_parts.append(chunk)
+        more = message.get("more_body", False)
+    return b"".join(body_parts)
+
+
+def _replaying(body: bytes, receive: Receive) -> Receive:
+    """A receive that hands the app the body already read, then defers to the real one."""
+    sent = False
+
+    async def replay() -> Message:
+        nonlocal sent
+        if not sent:
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        return await receive()
+
+    return replay
+
+
 class SecurityMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -93,56 +154,21 @@ class SecurityMiddleware:
             )
             await send({"type": "http.response.body", "body": body})
 
-        if not host_is_local(headers.get("host", "")):
-            await reply(400, "This address isn't allowed. Open Accountable at http://127.0.0.1.")
-            return
-
         method = scope.get("method", "GET").upper()
-        length_header = headers.get("content-length")
-        if length_header is not None:
-            try:
-                if int(length_header) > MAX_BODY_BYTES:
-                    await reply(413, "That request is too large. The limit is 1 MB.")
-                    return
-            except ValueError:
-                await reply(400, "The request has an invalid length.")
-                return
-
-        has_body = (length_header not in (None, "0")) or "transfer-encoding" in headers
-        needs_json = method in WRITE_METHODS and (method != "DELETE" or has_body)
-        if needs_json and not _is_json(headers.get("content-type", "")):
-            await reply(415, "Send the data as JSON (Content-Type: application/json).")
+        rejection = _rejection(method, headers)
+        if rejection is not None:
+            await reply(*rejection)
             return
 
-        # Read the whole body up front, so we can stop at 1 MB even when no length was sent.
-        body_parts: list[bytes] = []
-        size = 0
+        inner_receive = receive
         if method in WRITE_METHODS:
-            more = True
-            while more:
-                message = await receive()
-                if message["type"] == "http.disconnect":
-                    return
-                chunk = message.get("body", b"")
-                size += len(chunk)
-                if size > MAX_BODY_BYTES:
-                    await reply(413, "That request is too large. The limit is 1 MB.")
-                    return
-                body_parts.append(chunk)
-                more = message.get("more_body", False)
-            body = b"".join(body_parts)
-            sent = False
-
-            async def replay() -> Message:
-                nonlocal sent
-                if not sent:
-                    sent = True
-                    return {"type": "http.request", "body": body, "more_body": False}
-                return await receive()
-
-            inner_receive: Receive = replay
-        else:
-            inner_receive = receive
+            try:
+                inner_receive = _replaying(await _read_body(receive), receive)
+            except _Disconnected:
+                return
+            except _TooLarge:
+                await reply(*TOO_LARGE)
+                return
 
         try:
             await self.app(scope, inner_receive, send_with_headers)

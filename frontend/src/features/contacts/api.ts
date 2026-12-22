@@ -19,7 +19,10 @@ export function useContacts() {
 }
 
 export function useContact(id: number) {
-  return useQuery({ queryKey: queryKeys.contact(id), queryFn: () => api.get<ContactDetail>(`/contacts/${id}`) });
+  return useQuery({
+    queryKey: queryKeys.contact(id),
+    queryFn: () => api.get<ContactDetail>(`/contacts/${id}`),
+  });
 }
 
 export function useSaveContact() {

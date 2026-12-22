@@ -41,23 +41,42 @@ export function ContactsPage() {
       column.accessor("name", {
         header: "Name",
         cell: (info) => (
-          <Link to={`/contacts/${info.row.original.id}`} className={tableStyles.primaryLink} onClick={(e) => e.stopPropagation()}>
+          <Link
+            to={`/contacts/${info.row.original.id}`}
+            className={tableStyles.primaryLink}
+            onClick={(e) => e.stopPropagation()}
+          >
             {info.getValue()}
           </Link>
         ),
       }),
       column.accessor((c) => c.organization_name ?? "", { id: "organization", header: "Organization" }),
-      column.accessor((c) => c.job_title ?? "", { id: "job_title", header: "Job title", meta: { optional: true } }),
+      column.accessor((c) => c.job_title ?? "", {
+        id: "job_title",
+        header: "Job title",
+        meta: { optional: true },
+      }),
       column.accessor((c) => c.email ?? "", { id: "email", header: "Email" }),
-      column.accessor((c) => c.phone ?? "", { id: "phone", header: "Phone", meta: { optional: true }, cell: (info) => <span className="mono">{info.getValue()}</span> }),
-      column.accessor("status", { header: "Status", cell: (info) => <StatusChip status={info.getValue()} /> }),
+      column.accessor((c) => c.phone ?? "", {
+        id: "phone",
+        header: "Phone",
+        meta: { optional: true },
+        cell: (info) => <span className="mono">{info.getValue()}</span>,
+      }),
+      column.accessor("status", {
+        header: "Status",
+        cell: (info) => <StatusChip status={info.getValue()} />,
+      }),
     ],
     [],
   );
 
   const all = useMemo(() => contacts.data ?? [], [contacts.data]);
   const counts = statusCounts(all);
-  const visible = useMemo(() => (status === "all" ? all : all.filter((c) => c.status === status)), [all, status]);
+  const visible = useMemo(
+    () => (status === "all" ? all : all.filter((c) => c.status === status)),
+    [all, status],
+  );
 
   const add = (
     <Button variant="primary" icon={<Plus aria-hidden="true" />} onClick={() => setAdding(true)}>
@@ -67,7 +86,11 @@ export function ContactsPage() {
 
   return (
     <>
-      <PageHeader title="Contacts" subtitle="Everyone you deal with, from leads to customers." actions={add} />
+      <PageHeader
+        title="Contacts"
+        subtitle="Everyone you deal with, from leads to customers."
+        actions={add}
+      />
       <Toolbar>
         <SearchBox value={search} onChange={setSearch} placeholder="Search contacts" />
         <SegmentedControl

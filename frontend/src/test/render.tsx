@@ -7,7 +7,8 @@ import { Providers } from "../app/providers";
 import type { Contact, Deal, Organization } from "../shared/api/types";
 
 export function renderWithProviders(ui: ReactElement, { client }: { client?: QueryClient } = {}) {
-  const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const queryClient =
+    client ?? new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return {
     queryClient,
     ...render(

@@ -71,9 +71,20 @@ function ActivityFormBody({
         <option value="call">Call</option>
         <option value="email">Email</option>
       </SelectField>
-      <TextAreaField label="Description" required error={errors.description?.message} {...form.register("description")} />
+      <TextAreaField
+        label="Description"
+        required
+        error={errors.description?.message}
+        {...form.register("description")}
+      />
       <FieldRow>
-        <TextField label="When it happened" type="datetime-local" required error={errors.occurred_at?.message} {...form.register("occurred_at")} />
+        <TextField
+          label="When it happened"
+          type="datetime-local"
+          required
+          error={errors.occurred_at?.message}
+          {...form.register("occurred_at")}
+        />
         <TextField label="Follow-up date" type="date" {...form.register("follow_up_date")} />
       </FieldRow>
       <FormError message={errors.root?.message ?? null} />

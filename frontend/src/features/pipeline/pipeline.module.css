@@ -160,7 +160,9 @@
   user-select: none;
 }
 .card:hover {
-  box-shadow: 0 1px 2px rgb(7 59 76 / 8%), 0 6px 20px rgb(7 59 76 / 10%);
+  box-shadow:
+    0 1px 2px rgb(7 59 76 / 8%),
+    0 6px 20px rgb(7 59 76 / 10%);
 }
 .placeholder {
   opacity: 0.35;

@@ -1,6 +1,6 @@
 # Status
 
-The MVP is built. Phases P0–P10 of `docs/plan.md` are done, and `npm test` passes. Not done yet: the check by hand on Windows (P10 step 4), and nothing has been committed.
+The MVP is built. Phases P0–P10 of `docs/changes/mvp/plan.md` are done, and `npm test` passes. Not done yet: the check by hand on Windows (P10 step 4), and nothing has been committed.
 
 ## How to run Accountable
 
@@ -8,6 +8,7 @@ You need three things installed:
 - **Node.js 24 or later**, which includes npm
 - **uv**, from https://docs.astral.sh/uv/. It installs Python 3.12 by itself if you don't have it.
 - **Google Chrome**, for the end-to-end tests
+- **gitleaks**, for `npm run check` (`brew install gitleaks` on Mac; other systems at https://github.com/gitleaks/gitleaks)
 
 The first time only, from the repo folder:
 
@@ -31,9 +32,14 @@ The data lives in `data/accountable.db`. The first start fills a new database wi
 | Command | What it does |
 |---|---|
 | `npm run seed` | Resets the database to the sample data (it deletes your changes) |
+| `npm run check` | The full quality gate: gitleaks, then `npm test` |
+| `npm run check:quick` | The same, without the end-to-end tests |
+| `npm run format` | Fixes formatting with Prettier and ruff |
+| `npm run secrets` | gitleaks over the git history and the working tree |
+| `npm run prepare` | Installs the git pre-commit hook (runs by itself on `npm install`) |
 | `npm test` | Runs every check in order, and stops at the first one that fails: lint, type checks, audits, pytest, Vitest, then Playwright |
-| `npm run lint` | ESLint, Ruff, and Ruff's format check |
-| `npm run typecheck` | TypeScript (app and e2e) and Pyright |
+| `npm run lint` | Prettier's check, ESLint, Ruff, and Ruff's format check |
+| `npm run typecheck` | TypeScript (app and e2e), Pyright and ty |
 | `npm run audit` | `npm audit` and `pip-audit`, failing on high-severity issues |
 | `npm run test:api`, `test:web`, `test:e2e` | One test suite on its own |
 
@@ -77,11 +83,14 @@ The end-to-end tests start their own servers on ports 8791 and 5191, against a f
 
 ## History
 
-- 2026-12-21: `docs/intent.md` refined after a scope interview.
+- 2026-12-21: `docs/intent.md` (now `docs/changes/mvp/intent.md`) refined after a scope interview.
 - 2026-12-21: `docs/spec.md` written, then updated with the agreed decisions, design option D and the local security requirements (X1–X11).
 - 2026-12-21: four design options mocked up in `docs/mockups/`. Option D was chosen: option A's dashboard with a switchable trend chart, and option C's pipeline.
-- 2026-12-21: `docs/plan.md` written: 11 phases (P0–P10), risks and proof.
+- 2026-12-21: `docs/plan.md` (now `docs/changes/mvp/plan.md`) written: 11 phases (P0–P10), risks and proof.
 - 2026-12-21: P0 done.
 - 2026-12-21: P1–P10 built and tested (not committed). Windows check still to do.
 - 2026-12-21: `npm test` checked: it runs lint, typecheck, audit, backend and frontend unit tests and the e2e tests, and fails if any fail. A stray `.only` now fails the run in Vitest and Playwright. Testing section added to `AGENTS.md`. All pass: 208 pytest, 96 Vitest, 57 Playwright.
 - 2026-12-21: compared the running app with the option D mockups in Playwright and fixed the differences. Four CSS-module rules never applied because they targeted global classes (`.mono`, `.muted`, `.count`) without `:global()`: the funnel counts, the "total" word on the Won and Lost columns, the closed-column vertical labels and the record-page section counts. Also fixed: "Open total" now uses the label font, Won and Lost card footers wrap instead of cutting off money, sidebar icons and footer text match the mockup, "Upcoming" has no count, and the seed varies won and lost deals by month (still 60 deals) so the trend chart has a shape. `npm test` passes.
+- 2026-12-22: docs reorganized for future changes. The MVP's intent and plan moved to `docs/changes/mvp/`. `docs/spec.md` rewritten to describe the whole product as it stands, with the problem statement and scope brought in from the intent, and the build's adjustments (72% muted text, the Lost text shade, columns that hide below 1280px). `AGENTS.md` and `docs/REVIEW.md` updated to match. No code changed.
+- 2026-12-22: `npm run check`, `check:quick` and `format` added. New checks: Prettier, a complexity limit of 15 (ESLint `complexity`, ruff `C901`), ty and gitleaks (`.gitleaks.toml` allows git-ignored files such as `.env`). Fixed what they found without loosening a rule: the frontend reformatted with Prettier; seven functions split up (deal and contact forms, the API client, website validation, the security middleware and the seed generator, whose output is unchanged); and two type errors ty found in `backend/domain/validation.py` and a stage test.
+- 2026-12-22: hooks added. A lefthook pre-commit hook (`lefthook.yml`) formats staged files, then runs lint, types and gitleaks on the staged changes. Claude Code hooks in `.claude/settings.json`: on stop, `npm run check:quick` (blocks once with the failure, then lets the agent stop), and before a tool, a block on editing `.env`.

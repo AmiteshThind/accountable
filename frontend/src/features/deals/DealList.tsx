@@ -5,7 +5,13 @@ import { LateBadge, StageChip } from "../../shared/ui/Badge";
 import styles from "../../shared/ui/RecordPage.module.css";
 
 /** A compact list of deals for record pages. */
-export function DealList({ deals, show = "organization" }: { deals: Deal[]; show?: "organization" | "contact" }) {
+export function DealList({
+  deals,
+  show = "organization",
+}: {
+  deals: Deal[];
+  show?: "organization" | "contact";
+}) {
   if (deals.length === 0) return <p className={styles.emptyLine}>No deals yet.</p>;
   return (
     <ul className={styles.list}>
@@ -18,7 +24,9 @@ export function DealList({ deals, show = "organization" }: { deals: Deal[]; show
               {deal.close_date && (
                 <>
                   {" · "}
-                  <span className={`mono ${deal.late ? "alert-text" : ""}`}>{formatCompactDate(deal.close_date)}</span>
+                  <span className={`mono ${deal.late ? "alert-text" : ""}`}>
+                    {formatCompactDate(deal.close_date)}
+                  </span>
                 </>
               )}
             </span>
