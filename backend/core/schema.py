@@ -1,4 +1,6 @@
-"""The four tables, in SQLAlchemy Core."""
+"""The tables, in SQLAlchemy Core. A change here needs a migration in `backend/migrations`."""
+
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -28,6 +30,23 @@ def _in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({quoted})"
 
 
+def _authorship() -> tuple[Column[Any], ...]:
+    """Who added a record and who last changed it. No author means sample data (Decision 20)."""
+    return (
+        Column("created_at", DateTime, nullable=False),
+        Column("created_by", String(36), ForeignKey("people.id")),
+        Column("updated_at", DateTime, nullable=False),
+        Column("updated_by", String(36), ForeignKey("people.id")),
+    )
+
+
+people = Table(
+    "people",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("email", String(254), nullable=False),
+)
+
 organizations = Table(
     "organizations",
     metadata,
@@ -36,8 +55,7 @@ organizations = Table(
     Column("website", String(2048)),
     Column("industry", String(100)),
     Column("notes", Text),
-    Column("created_at", DateTime, nullable=False),
-    Column("updated_at", DateTime, nullable=False),
+    *_authorship(),
 )
 
 contacts = Table(
@@ -50,8 +68,7 @@ contacts = Table(
     Column("job_title", String(200)),
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="CASCADE"), index=True),
     Column("status", String(20), nullable=False, server_default="lead"),
-    Column("created_at", DateTime, nullable=False),
-    Column("updated_at", DateTime, nullable=False),
+    *_authorship(),
     CheckConstraint(_in("status", STATUSES), name="contact_status"),
 )
 
@@ -74,8 +91,7 @@ deals = Table(
     Column("probability_manual", Boolean, nullable=False, server_default="0"),
     Column("close_date", Date),
     Column("position", Float, nullable=False, server_default="0"),
-    Column("created_at", DateTime, nullable=False),
-    Column("updated_at", DateTime, nullable=False),
+    *_authorship(),
     CheckConstraint(_in("stage", STAGE_VALUES), name="deal_stage"),
     CheckConstraint("value >= 0", name="deal_value"),
     CheckConstraint("probability BETWEEN 0 AND 100", name="deal_probability"),
@@ -95,7 +111,7 @@ activities = Table(
     Column("done", Boolean, nullable=False, server_default="0"),
     Column("from_stage", String(20)),
     Column("to_stage", String(20)),
-    Column("created_at", DateTime, nullable=False),
+    *_authorship(),
     CheckConstraint(_in("type", ACTIVITY_TYPES), name="activity_type"),
     CheckConstraint(
         "(contact_id IS NULL) <> (deal_id IS NULL)",

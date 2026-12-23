@@ -11,12 +11,13 @@ from backend.core.schema import activities, contacts, deals, organizations
 from backend.features.common import require_not_null, row_dict
 from backend.features.contacts.models import ContactCreate, ContactUpdate
 from backend.features.deals.service import deal_rows
+from backend.features.people.service import author_emails
 
 
 def _select():
-    return select(contacts, organizations.c.name.label("organization_name")).select_from(
-        contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
-    )
+    return select(
+        contacts, *author_emails(contacts), organizations.c.name.label("organization_name")
+    ).select_from(contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id))
 
 
 def contact_rows(conn: Connection, *where: ColumnElement[bool]) -> list[dict[str, Any]]:
@@ -53,15 +54,19 @@ def get_contact(conn: Connection, contact_id: int, today: date) -> dict[str, Any
     return contact
 
 
-def create_contact(conn: Connection, body: ContactCreate) -> dict[str, Any]:
+def create_contact(conn: Connection, body: ContactCreate, author: str) -> dict[str, Any]:
     _check_organization(conn, body.organization_id)
     now = utc_now()
-    key = conn.execute(insert(contacts).values(**body.model_dump(), created_at=now, updated_at=now))
+    key = conn.execute(
+        insert(contacts).values(
+            **body.model_dump(), created_at=now, created_by=author, updated_at=now, updated_by=author
+        )
+    )
     assert key.inserted_primary_key is not None
     return get_row(conn, key.inserted_primary_key[0])
 
 
-def update_contact(conn: Connection, contact_id: int, body: ContactUpdate) -> dict[str, Any]:
+def update_contact(conn: Connection, contact_id: int, body: ContactUpdate, author: str) -> dict[str, Any]:
     """R8: status only changes when it's sent here."""
     get_row(conn, contact_id)
     data = body.model_dump(exclude_unset=True)
@@ -69,7 +74,11 @@ def update_contact(conn: Connection, contact_id: int, body: ContactUpdate) -> di
     if "organization_id" in data:
         _check_organization(conn, data["organization_id"])
     if data:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**data, updated_at=utc_now()))
+        conn.execute(
+            update(contacts)
+            .where(contacts.c.id == contact_id)
+            .values(**data, updated_at=utc_now(), updated_by=author)
+        )
     return get_row(conn, contact_id)
 
 

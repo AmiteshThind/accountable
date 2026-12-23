@@ -1,18 +1,19 @@
-from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 
 from backend.app import create_app
-from backend.core.config import load_settings
+from backend.core.config import SettingsError
+from backend.core.db import make_engine
 from backend.core.schema import organizations
 from backend.domain.followups import follow_up_state
 from backend.domain.stages import OPEN_STAGES, STAGES
 from backend.features.dashboard.service import last_12_months
-from backend.seed.generate import generate, seed_database
+from backend.seed.__main__ import reset
+from backend.seed.generate import generate, seed
+from backend.tests.conftest import make_settings, signed_in, sqlite_url
 
 TODAY = date(2026, 12, 21)
 NOW = datetime(2026, 12, 21, 15, 30)
@@ -82,11 +83,13 @@ def test_works_on_awkward_days() -> None:
 
 
 def test_seeding_again_resets_the_data(engine: Engine) -> None:
-    seed_database(engine, TODAY, NOW)
+    with engine.begin() as conn:
+        seed(conn, TODAY, NOW)
     with engine.begin() as conn:
         conn.execute(organizations.delete().where(organizations.c.id == 1))
         conn.execute(organizations.update().where(organizations.c.id == 2).values(name="Changed"))
-    seed_database(engine, TODAY, NOW)
+    with engine.begin() as conn:
+        seed(conn, TODAY, NOW)
     with engine.connect() as conn:
         assert conn.execute(select(func.count()).select_from(organizations)).scalar_one() == 15
         assert (
@@ -96,24 +99,42 @@ def test_seeding_again_resets_the_data(engine: Engine) -> None:
 
 
 def test_first_start_seeds_only_a_new_database(tmp_path: Path) -> None:
-    settings = replace(load_settings(), db_path=tmp_path / "fresh.db")
+    settings = make_settings(tmp_path / "fresh.db")
     first = create_app(settings)
-    with TestClient(first, base_url="http://127.0.0.1") as client:
+    with signed_in(first) as client:
         assert len(client.get("/api/organizations").json()) == 15
         org_id = client.get("/api/organizations").json()[0]["id"]
         client.delete(f"/api/organizations/{org_id}")
     first.state.engine.dispose()
     again = create_app(settings)
-    with TestClient(again, base_url="http://127.0.0.1") as client:
+    with signed_in(again) as client:
         assert len(client.get("/api/organizations").json()) == 14
     again.state.engine.dispose()
 
 
 def test_the_seed_passes_the_apis_own_rules(api) -> None:
     """Every seeded record can be read back and its dashboard adds up."""
-    seed_database(api.client.app.state.engine, TODAY, NOW)
+    with api.client.app.state.engine.begin() as conn:
+        seed(conn, TODAY, NOW)
     dashboard = api.get("/api/dashboard").json()
     assert all(m["won"] > 0 and m["lost"] > 0 for m in dashboard["series"])
     assert dashboard["key_figures"]["overdue_follow_ups"] >= 3
     assert len(dashboard["follow_ups"]["upcoming"]) >= 5
     assert len(dashboard["recent_activity"]) == 8
+
+
+def test_the_command_resets_a_local_database(tmp_path: Path) -> None:
+    engine = make_engine(sqlite_url(tmp_path / "local.db"))
+    assert "15 organizations, 45 contacts, 60 deals and 150 activities" in reset(engine, [])
+    engine.dispose()
+
+
+def test_the_command_refuses_shared_data_before_connecting() -> None:
+    """The guard in conftest fails any test that connects to Postgres."""
+    engine = make_engine("postgresql://someone:hunter2@db.example:5432/postgres")
+    with pytest.raises(SettingsError, match="nothing was changed") as refusal:
+        reset(engine, [])
+    assert "postgres at db.example" in str(refusal.value)
+    assert "hunter2" not in str(refusal.value)
+    with pytest.raises(AssertionError, match="tried to connect to Postgres"):
+        reset(engine, ["--delete-shared-data"])

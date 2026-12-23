@@ -1,14 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
-import { API_PORT, BASE_URL, DB_PATH, WEB_PORT } from "./ports";
+import { APP_PORT, AUTH_PORT, AUTH_URL, BASE_URL, BUILD_PATH, databaseUrl, DB_PATH, SESSION_PATH } from "./ports";
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 const env = {
-  ACCOUNTABLE_DB: DB_PATH,
-  ACCOUNTABLE_API_PORT: String(API_PORT),
-  ACCOUNTABLE_WEB_PORT: String(WEB_PORT),
+  // These win over the real settings on this computer, so the tests never touch Supabase.
+  DATABASE_URL: databaseUrl(DB_PATH),
+  SUPABASE_URL: AUTH_URL,
+  SUPABASE_PUBLISHABLE_KEY: "test",
+  ACCOUNTABLE_API_PORT: String(APP_PORT),
+  ACCOUNTABLE_FRONTEND: BUILD_PATH,
 };
 
 export default defineConfig({
@@ -24,12 +27,14 @@ export default defineConfig({
   reporter: [["list"]],
   outputDir: "../test-results",
   projects: [
-    { name: "app", testIgnore: /performance\.spec\.ts/ },
+    { name: "sign-in", testMatch: /sign-in\.setup\.ts/, use: { storageState: { cookies: [], origins: [] } } },
+    { name: "app", testIgnore: /(performance\.spec|\.setup)\.ts/, dependencies: ["sign-in"] },
     // The performance test adds about 1,000 records of each kind, so it runs after everything else.
     { name: "performance", testMatch: /performance\.spec\.ts/, dependencies: ["app"] },
   ],
   use: {
     baseURL: BASE_URL,
+    storageState: SESSION_PATH,
     channel: "chrome",
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",
@@ -37,22 +42,19 @@ export default defineConfig({
   },
   webServer: [
     {
-      // A fresh sample database for every run, then the API.
-      command: "uv run python -m backend.seed && uv run python -m backend",
-      cwd: "..",
-      env,
-      url: `http://127.0.0.1:${API_PORT}/api/health`,
+      command: "node auth-stand-in/server.mjs",
+      env: { AUTH_STAND_IN_PORT: String(AUTH_PORT) },
+      url: `${AUTH_URL}/auth/v1/.well-known/jwks.json`,
       reuseExistingServer: false,
-      timeout: 60_000,
       stdout: "ignore",
       stderr: "pipe",
     },
     {
-      // The production build, served with the strict Content-Security-Policy.
-      command: "npm run build --workspace frontend && npm run preview --workspace frontend",
+      // The built app on a fresh sample database, served by the backend as it is on Render.
+      command: `npm run build -- -- --outDir "${BUILD_PATH}" --emptyOutDir && uv run python -m backend.seed && uv run python -m backend`,
       cwd: "..",
       env,
-      url: BASE_URL,
+      url: `${BASE_URL}/api/health`,
       reuseExistingServer: false,
       timeout: 120_000,
       stdout: "ignore",

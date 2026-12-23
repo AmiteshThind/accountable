@@ -10,6 +10,7 @@ from backend.core.db import Conn
 from backend.features.activities.timelines import deal_timeline
 from backend.features.deals import service
 from backend.features.deals.models import DealCreate, DealMove, DealUpdate
+from backend.features.people.service import Author
 
 router = APIRouter(prefix="/api/deals", tags=["deals"])
 
@@ -20,8 +21,10 @@ def list_deals(conn: Conn, today: date = Depends(get_today)) -> list[dict[str, A
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealCreate, conn: Conn, today: date = Depends(get_today)) -> dict[str, Any]:
-    return service.create_deal(conn, body, today)
+def create_deal(
+    body: DealCreate, conn: Conn, author: Author, today: date = Depends(get_today)
+) -> dict[str, Any]:
+    return service.create_deal(conn, body, today, author)
 
 
 @router.get("/{deal_id}")
@@ -31,14 +34,16 @@ def get_deal(deal_id: int, conn: Conn, today: date = Depends(get_today)) -> dict
 
 @router.patch("/{deal_id}")
 def update_deal(
-    deal_id: int, body: DealUpdate, conn: Conn, today: date = Depends(get_today)
+    deal_id: int, body: DealUpdate, conn: Conn, author: Author, today: date = Depends(get_today)
 ) -> dict[str, Any]:
-    return service.update_deal(conn, deal_id, body, today)
+    return service.update_deal(conn, deal_id, body, today, author)
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: int, body: DealMove, conn: Conn, today: date = Depends(get_today)) -> dict[str, Any]:
-    return service.move_deal(conn, deal_id, body, today)
+def move_deal(
+    deal_id: int, body: DealMove, conn: Conn, author: Author, today: date = Depends(get_today)
+) -> dict[str, Any]:
+    return service.move_deal(conn, deal_id, body, today, author)
 
 
 @router.get("/{deal_id}/delete-impact")

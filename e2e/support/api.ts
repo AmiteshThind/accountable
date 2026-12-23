@@ -1,5 +1,6 @@
 import { request, type APIRequestContext } from "@playwright/test";
-import { API_URL } from "../ports";
+import { BASE_URL } from "../ports";
+import { bearer } from "./people";
 
 /** Today's date on this computer, as the browser sends it. */
 export function today(): string {
@@ -18,7 +19,7 @@ export class Api {
   private constructor(private readonly ctx: APIRequestContext) {}
 
   static async open(): Promise<Api> {
-    return new Api(await request.newContext({ baseURL: API_URL }));
+    return new Api(await request.newContext({ baseURL: BASE_URL, extraHTTPHeaders: await bearer("jane") }));
   }
 
   async close(): Promise<void> {

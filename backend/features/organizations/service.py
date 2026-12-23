@@ -13,6 +13,7 @@ from backend.features.common import require_not_null, row_dict
 from backend.features.contacts.service import contact_rows
 from backend.features.deals.service import deal_rows
 from backend.features.organizations.models import OrganizationCreate, OrganizationUpdate
+from backend.features.people.service import author_emails
 
 
 def _summary_select():
@@ -26,6 +27,7 @@ def _summary_select():
     open_value = select(func.coalesce(func.sum(deals.c.value), 0)).where(*open_deals).scalar_subquery()
     return select(
         organizations,
+        *author_emails(organizations),
         contact_count.label("contact_count"),
         open_deal_count.label("open_deal_count"),
         open_value.label("open_value"),
@@ -51,22 +53,28 @@ def get_organization(conn: Connection, org_id: int, today: date) -> dict[str, An
     return org
 
 
-def create_organization(conn: Connection, body: OrganizationCreate) -> dict[str, Any]:
+def create_organization(conn: Connection, body: OrganizationCreate, author: str) -> dict[str, Any]:
     now = utc_now()
     new_id = conn.execute(
-        insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now)
+        insert(organizations).values(
+            **body.model_dump(), created_at=now, created_by=author, updated_at=now, updated_by=author
+        )
     ).inserted_primary_key
     assert new_id is not None
     return get_summary(conn, new_id[0])
 
 
-def update_organization(conn: Connection, org_id: int, body: OrganizationUpdate) -> dict[str, Any]:
+def update_organization(
+    conn: Connection, org_id: int, body: OrganizationUpdate, author: str
+) -> dict[str, Any]:
     get_summary(conn, org_id)
     data = body.model_dump(exclude_unset=True)
     require_not_null(data, "name")
     if data:
         conn.execute(
-            update(organizations).where(organizations.c.id == org_id).values(**data, updated_at=utc_now())
+            update(organizations)
+            .where(organizations.c.id == org_id)
+            .values(**data, updated_at=utc_now(), updated_by=author)
         )
     return get_summary(conn, org_id)
 

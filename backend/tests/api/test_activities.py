@@ -1,6 +1,10 @@
+from datetime import datetime
+
+import pytest
 from sqlalchemy import Engine, select
 
 from backend.core.schema import activities
+from backend.features.activities import service
 from backend.tests.conftest import Api
 
 
@@ -98,3 +102,12 @@ def test_stage_changes_cant_be_edited_or_deleted(api: Api) -> None:
     assert (
         api.get(f"/api/deals/{deal['id']}/timeline").json()[0]["description"] == "Moved from New to Qualified"
     )
+
+
+def test_a_change_updates_when_it_last_changed(api: Api, monkeypatch: pytest.MonkeyPatch) -> None:
+    logged = api.activity(contact_id=api.contact()["id"])
+    assert logged["updated_at"] == logged["created_at"]
+    monkeypatch.setattr(service, "utc_now", lambda: datetime(2027, 1, 5, 8, 0))
+    done = api.patch(f"/api/activities/{logged['id']}", json={"done": True}).json()
+    assert done["updated_at"] == "2027-01-05T08:00:00Z"
+    assert done["created_at"] == logged["created_at"]

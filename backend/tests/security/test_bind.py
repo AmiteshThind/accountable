@@ -4,29 +4,33 @@ from dataclasses import replace
 
 import pytest
 
-from backend.core.config import REPO_ROOT, UnsafeHostError, check_bind, load_settings
+from backend.core.config import REPO_ROOT, Settings, UnsafeHostError, check_bind
+from backend.tests.conftest import sqlite_url
+
+SETTINGS = Settings(database_url="sqlite://", supabase_url="http://127.0.0.1:9")
 
 
 def test_default_host_is_local() -> None:
-    settings = load_settings()
-    check_bind(replace(settings, host="127.0.0.1", allow_remote=False))
+    check_bind(SETTINGS)
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.10", "::", "localhost"])
 def test_other_hosts_are_refused(host: str) -> None:
     with pytest.raises(UnsafeHostError, match="ACCOUNTABLE_ALLOW_REMOTE"):
-        check_bind(replace(load_settings(), host=host, allow_remote=False))
+        check_bind(replace(SETTINGS, host=host))
 
 
 def test_deliberate_setting_allows_it() -> None:
-    check_bind(replace(load_settings(), host="0.0.0.0", allow_remote=True))
+    check_bind(replace(SETTINGS, host="0.0.0.0", allow_remote=True))
 
 
 def test_server_refuses_to_start(tmp_path) -> None:
     env = {
         "PATH": "",
         "ACCOUNTABLE_HOST": "0.0.0.0",
-        "ACCOUNTABLE_DB": str(tmp_path / "x.db"),
+        "DATABASE_URL": sqlite_url(tmp_path / "x.db"),
+        "SUPABASE_URL": "http://127.0.0.1:9",
+        "SUPABASE_PUBLISHABLE_KEY": "test",
         "ACCOUNTABLE_API_PORT": "8799",
     }
     result = subprocess.run(

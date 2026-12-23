@@ -1,4 +1,4 @@
-from backend.tests.conftest import Api
+from backend.tests.conftest import SUPABASE_URL, Api
 
 
 def _check(headers) -> None:
@@ -6,7 +6,9 @@ def _check(headers) -> None:
     assert "default-src 'self'" in csp
     assert "script-src 'self'" in csp
     assert "frame-ancestors 'none'" in csp
-    assert "http" not in csp  # no outside origins
+    # Supabase is the only other place allowed, and only for connections.
+    assert f"connect-src 'self' {SUPABASE_URL};" in csp
+    assert csp.count("http") == 1
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["referrer-policy"] == "no-referrer"
     assert "server" not in {k.lower() for k in headers}

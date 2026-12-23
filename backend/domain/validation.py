@@ -55,13 +55,20 @@ def normalize_website(value: str) -> str:
     return url
 
 
+def _refuse_null_characters(value: object) -> None:
+    if isinstance(value, str) and "\x00" in value:
+        raise ValueError("This has a character that can't be saved. Type it again.")
+
+
 def _blank_to_none(value: object) -> object:
+    _refuse_null_characters(value)
     if isinstance(value, str) and value.strip() == "":
         return None
     return value
 
 
 def _required_text(value: object) -> object:
+    _refuse_null_characters(value)
     if isinstance(value, str):
         value = value.strip()
         if not value:

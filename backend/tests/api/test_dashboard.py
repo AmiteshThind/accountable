@@ -140,3 +140,12 @@ def test_last_12_months_crosses_the_year() -> None:
     months = last_12_months(TODAY.replace(month=2, day=28))
     assert months[0].isoformat() == "2025-03-01"
     assert months[-1].isoformat() == "2026-02-01"
+
+
+def test_a_very_large_pipeline_adds_up(api: Api) -> None:
+    org = api.org()
+    for _ in range(3):
+        api.deal(organization_id=org["id"], stage="negotiation", value=1_000_000_000)
+    figures = api.get("/api/dashboard").json()["key_figures"]
+    assert figures["open_value"] == 3_000_000_000
+    assert figures["expected_revenue"] == 2_100_000_000

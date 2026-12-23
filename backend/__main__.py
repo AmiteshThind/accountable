@@ -4,14 +4,17 @@ import sys
 
 import uvicorn
 
-from backend.core.config import REPO_ROOT, UnsafeHostError, check_bind, load_settings
+from backend.core.config import REPO_ROOT, SettingsError, check_bind, load_settings
+from backend.core.db import make_engine
 
 
 def main() -> None:
-    settings = load_settings()
     try:
+        settings = load_settings()
         check_bind(settings)
-    except UnsafeHostError as error:
+        # Uvicorn would bury a bad address in a traceback, so find it here. This doesn't connect.
+        make_engine(settings.database_url).dispose()
+    except SettingsError as error:
         print(error, file=sys.stderr)
         sys.exit(2)
     uvicorn.run(

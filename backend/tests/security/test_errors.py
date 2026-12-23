@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import DataError
 
-from backend.tests.conftest import Api
+from backend.tests.conftest import Api, signed_in
 
 LEAKS = (
     "Traceback",
@@ -36,12 +37,22 @@ def test_error_replies_are_plain(api: Api) -> None:
         assert isinstance(response.json()["detail"], str)
 
 
+def test_a_value_the_database_refuses_gets_a_plain_reply(app: FastAPI, client: TestClient) -> None:
+    @app.get("/api/too-big")
+    def too_big() -> None:
+        raise DataError("SELECT 1", {}, Exception("integer out of range"))
+
+    response = client.get("/api/too-big")
+    assert response.status_code == 422
+    assert _clean(response.text)
+
+
 def test_unexpected_errors_hide_the_details(app: FastAPI) -> None:
     @app.get("/api/boom")
     def boom() -> None:
         raise RuntimeError("secret at /Users/someone/backend/core/db.py: SELECT * FROM deals")
 
-    with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+    with signed_in(app, raise_server_exceptions=False) as client:
         response = client.get("/api/boom")
     assert response.status_code == 500
     assert _clean(response.text)

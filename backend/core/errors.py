@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("accountable")
@@ -95,6 +96,11 @@ def install_error_handlers(app: FastAPI) -> None:
         if field:
             body["fields"] = {field: detail}
         return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+    @app.exception_handler(DataError)
+    async def _unusable_value(_request: Request, _exc: DataError) -> JSONResponse:
+        # Postgres refuses some values SQLite takes, such as an ID too big for its column.
+        return JSONResponse({"detail": "The request has a value that can't be used."}, status_code=422)
 
     @app.exception_handler(Exception)
     async def _unexpected(_request: Request, exc: Exception) -> JSONResponse:

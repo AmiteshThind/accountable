@@ -4,6 +4,8 @@ The MVP is built. Phases P0–P10 of `docs/changes/mvp/plan.md` are done, and `n
 
 Dark mode is built on the `dark-mode` branch (`docs/changes/dark-mode/`), and `npm run check` passes. Not done yet: the check by hand in a real browser by a person, the review's findings, and the commits.
 
+Sign-in, search and the user menu are being built from `docs/changes/multi-user/plan.md`. Phases 1 to 3 of 9 (migrations, Postgres, the sign-in screen) are done, and the app runs on Supabase. Phase 4 (the backend refuses strangers) is built. Phase 5 (Render) is built and works with `npm start` on Supabase, but **isn't deployed yet**. Waiting on a person: signing in with a real Supabase account, and checking the sign-in screen by hand in light and dark mode. `docs/spec.md` already describes the finished change, so it's ahead of the app until phase 9.
+
 ## How to run Accountable
 
 You need three things installed:
@@ -19,21 +21,35 @@ npm install
 uv sync
 ```
 
-Then start the app:
+Then start the app on its own, with sample data and a stand-in for signing in. It needs no account and never touches the team's data:
 
 ```
-npm run dev
+npm run dev:offline
 ```
 
-Open http://127.0.0.1:5173 in your browser. It opens on the dashboard. The API runs at http://127.0.0.1:8765, and the page reaches it through `/api`. Press Ctrl+C to stop both.
+Sign in as `jane.smith@example.com` or `sam.lee@example.com` with the password `offline-only`.
 
-The data lives in `data/accountable.db`. The first start fills a new database with sample data. To change where it's kept, set `ACCOUNTABLE_DB`. The ports can be changed with `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT`. Both servers only accept connections from this computer.
+To run it on the team's **live** data in Supabase instead, copy `.env.example` to `.env`, fill in its three settings, and use `npm run dev`. If a setting is missing, the app stops and names it.
+
+Open http://127.0.0.1:5173 in your browser. It opens on the dashboard once you're signed in. The API runs at http://127.0.0.1:8765, and the page reaches it through `/api`. Press Ctrl+C to stop everything.
+
+The offline data lives in `data/offline.db`. The first start fills a new database with sample data. `data/accountable.db`, from before Supabase, is no longer used. The ports can be changed with `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT`. Both servers only accept connections from this computer.
+
+### Put it on Render
+
+1. Merge to `main` on GitHub. Render deploys only from there, and only when CI passes.
+2. In Render, choose **New > Blueprint** and connect the repo. It reads `render.yaml`.
+3. Enter the three settings when it asks: `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, the same as in `.env`.
+4. Open the `onrender.com` address and sign in.
+
+On the free plan the app sleeps after 15 minutes without visits, and takes about a minute to wake.
 
 ### Other commands
 
 | Command | What it does |
 |---|---|
-| `npm run seed` | Resets the database to the sample data (it deletes your changes) |
+| `npm run seed` | Resets the database in `DATABASE_URL` to the sample data. It refuses a Supabase database unless you add `-- --delete-shared-data`, because that deletes the whole team's records |
+| `npm run build`, then `npm start` | Runs the built app as one service on the live data, the way Render does, at http://127.0.0.1:8765 |
 | `npm run check` | The full quality gate: gitleaks, then `npm test` |
 | `npm run check:quick` | The same, without the end-to-end tests |
 | `npm run format` | Fixes formatting with Prettier and ruff |
@@ -45,7 +61,7 @@ The data lives in `data/accountable.db`. The first start fills a new database wi
 | `npm run audit` | `npm audit` and `pip-audit`, failing on high-severity issues |
 | `npm run test:api`, `test:web`, `test:e2e` | One test suite on its own |
 
-The end-to-end tests start their own servers on ports 8791 and 5191, against a fresh sample database in the system's temp folder, so they never touch your data. They use the production build with its strict Content-Security-Policy.
+The end-to-end tests build the app and start it on port 8791, against a fresh sample database in the system's temp folder, so they never touch your data. They use the production build with its strict Content-Security-Policy.
 
 ## Progress
 
@@ -111,3 +127,7 @@ The end-to-end tests start their own servers on ports 8791 and 5191, against a f
 - 2026-12-22: fixed the CI failures in `deals.spec.ts` (a new deal missing from the list) and `activities.spec.ts` (a follow-up marked done still showing). Root cause: each request's transaction was committed when FastAPI ended the `get_conn` dependency, which by default happens after the reply is sent, so the browser's refetch could read the database before the commit. Every route now uses `Conn` (`backend/core/db.py`), which ends the transaction before the reply. A new pytest checks the write is visible to another connection when the reply starts. It failed before the fix. A probe of 300 write-then-read pairs on a real server missed 1 before the fix and none after. Not committed.
 - 2026-12-23: two project subagents added in `.claude/agents/`, both on Sonnet. `reviewer` reviews the branch's changes with `docs/REVIEW.md` and reports findings by severity, using only commands that read. `ui-check` opens each page of the running app with the Playwright MCP server in light and dark mode, saves screenshots in `.playwright-mcp/` and reports anything off-brand or broken against the brand skill and `docs/spec.md`. Neither changes code. No app code changed. Not committed.
 - 2026-12-23: CI now runs `npm run check:quick` instead of `npm run check`, so it leaves out the end-to-end tests. The Playwright report upload step is gone, and so is the HTML reporter the e2e config turned on only for CI. The end-to-end tests still run locally in `npm run check` and `npm test`. `AGENTS.md` updated. Not committed.
+- 2026-12-23: multi-user phase 1 built. Alembic migrations in `backend/migrations/` replace `create_all` and run when the app starts or is seeded, in one transaction with the first load of sample data. Revision 1 is the original four tables. Revision 2 adds `people`, who added and last changed each record (empty until phase 4), and when an activity last changed. Databases from before migrations are brought up to date with their data kept. Unit tests that take over a second now fail, except on CI. `npm run check` passes: 221 pytest, 111 Vitest, 63 Playwright. Not committed.
+- 2026-12-23: multi-user phases 2 to 4 built. **Phase 2:** settings come from `.env` or the environment, the app connects to Postgres in its own `accountable` schema over an encrypted connection, and `npm run seed` refuses shared data without a flag. A `DATABASE_URL` that can't work stops the app with a message that never shows the password. No unit test can reach Supabase: one that tries fails. **Phase 3:** the sign-in screen, the session, `npm run dev:offline`, and a stand-in for Supabase Auth in `e2e/auth-stand-in/`. **Phase 4:** every `/api` address except `/api/health` refuses a missing or bad token, and records keep who added and changed them. All the checks pass: 293 pytest, 120 Vitest, 77 Playwright. Not yet run against Supabase. Not committed.
+- 2026-12-23: multi-user phase 2 run against Supabase. It created the tables and loaded the sample data (15 organizations, 45 contacts, 60 deals, 150 activities). Adding, moving and deleting records works, a restart doesn't load the sample data again, and Supabase's public API can't reach the tables. The test records were deleted. Also: `npm run dev` no longer reloads the page when test reports are written, and the stand-in for sign-in logs its requests without passwords. Not committed.
+- 2026-12-23: row-level security turned on for all six tables by migration 3, and applied to the live database. A test reads the SQL every migration would run on Postgres and fails if a new table is left out. Multi-user phase 5 built: FastAPI serves the built frontend, `npm run build` and `npm start`, Render's host name and port, and `render.yaml`. The end-to-end tests now run against that one built app. Render's build and start commands were rehearsed in a clean copy with no `.env`. `npm start` was run against Supabase: records save, move and delete, and the test records were removed. All the checks pass: 307 pytest, 120 Vitest, 78 Playwright. Not deployed and not committed.

@@ -1,6 +1,7 @@
-import { API_URL } from "../ports";
+import { BASE_URL } from "../ports";
 import { today } from "../support/api";
 import { expect, test } from "../support/fixtures";
+import { bearer } from "../support/people";
 import { dataRows } from "../support/ui";
 
 const N = 1000;
@@ -14,8 +15,9 @@ test.describe("performance", () => {
     // Node's own fetch: thousands of requests through Playwright's request context can make its
     // dispose() hang.
     const q = `?today=${today()}`;
+    const signedIn = await bearer("jane");
     const post = async (path: string, data: unknown) => {
-      const res = await fetch(API_URL + path + q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      const res = await fetch(BASE_URL + path + q, { method: "POST", headers: { ...signedIn, "Content-Type": "application/json" }, body: JSON.stringify(data) });
       if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
       return (await res.json()) as { id: number };
     };
@@ -26,7 +28,7 @@ test.describe("performance", () => {
       return out;
     };
     // beforeAll runs again in a fresh worker after a failure, so only add the records once.
-    const existing = (await (await fetch(`${API_URL}/api/organizations${q}`)).json()) as { name: string }[];
+    const existing = (await (await fetch(`${BASE_URL}/api/organizations${q}`, { headers: signedIn })).json()) as { name: string }[];
     if (existing.some((o) => o.name === "Load Org 0")) return;
     const stages = ["new", "qualified", "proposal", "negotiation", "won", "lost"];
     const orgs = await batch(N, (i) => post("/api/organizations", { name: `Load Org ${i}`, industry: "Load testing" }));

@@ -11,7 +11,6 @@ NASTY = [
     "<script>alert(1)</script>",
     "<img src=x onerror=alert(1)>",
     "%' UNION SELECT name FROM sqlite_master --",
-    "\u0000 null byte",
 ]
 
 
@@ -34,6 +33,14 @@ def test_injection_in_query_strings_and_paths(api: Api, text: str) -> None:
     api.org()
     assert api.get("/api/organizations", params={"q": text, "sort": text}).status_code == 200
     assert api.get("/api/dashboard", params={"today": text}).status_code == 422
-    if text.isprintable():  # the HTTP client itself refuses a null byte in a URL
-        assert api.get(f"/api/organizations/{text}").status_code in (404, 422)
+    assert api.get(f"/api/organizations/{text}").status_code in (404, 422)
     assert len(api.get("/api/organizations").json()) == 1
+
+
+def test_null_characters_are_refused(api: Api) -> None:
+    """Postgres can't store them."""
+    org = api.org()
+    for field in ("name", "website", "industry", "notes"):
+        response = api.patch(f"/api/organizations/{org['id']}", json={field: "a\u0000b"})
+        assert response.status_code == 422
+        assert "can't be saved" in response.json()["fields"][field]

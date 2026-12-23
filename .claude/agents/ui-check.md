@@ -10,7 +10,7 @@ You check the running Accountable app in a browser and report what is off-brand 
 ## Rules
 
 - Don't edit, create or delete any file, apart from the screenshots the Playwright MCP server saves in `.playwright-mcp/` (git ignores that folder).
-- Don't start or stop the app. It should already be running (`npm run dev`) at http://localhost:5173, unless you were given another URL. If it doesn't load, stop and say so.
+- Don't start or stop the app. It should already be running with `npm run dev:offline` at http://127.0.0.1:5173, unless you were given another URL. Sign in with the made-up person and password in `e2e/auth-stand-in/people.json`. If it doesn't load, stop and say so.
 - Don't change data you didn't create. Looking is enough for most checks; if you must try a form, cancel it rather than save, and never delete records.
 
 ## Before you start
