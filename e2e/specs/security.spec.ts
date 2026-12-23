@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { AUTH_URL, BUILD_PATH, DB_PATH } from "../ports";
 import { expect, test } from "../support/fixtures";
 import { dialog, unique } from "../support/ui";
 
@@ -55,5 +58,13 @@ test.describe("security", () => {
     expect(csp).toContain("script-src 'self'");
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).toContain("frame-ancestors 'none'");
+  });
+
+  test("the built files hold the Supabase address, and nothing about the database (X14)", () => {
+    const files = fs.readdirSync(BUILD_PATH, { recursive: true, withFileTypes: true }).filter((file) => file.isFile());
+    const built = files.map((file) => fs.readFileSync(path.join(file.parentPath, file.name), "latin1")).join("\n");
+    expect(built).toContain(AUTH_URL);
+    expect(built).not.toContain("DATABASE_URL");
+    expect(built).not.toContain(DB_PATH);
   });
 });

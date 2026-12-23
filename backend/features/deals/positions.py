@@ -5,7 +5,7 @@ goes halfway between its new neighbours. When the gap gets too small to split, t
 renumbered with even gaps.
 """
 
-from sqlalchemy import Connection, func, select, update
+from sqlalchemy import Connection, bindparam, func, select, update
 
 from backend.core.schema import deals
 
@@ -41,5 +41,10 @@ def renumber(conn: Connection, stage: str, exclude_id: int | None = None) -> Non
     if exclude_id is not None:
         query = query.where(deals.c.id != exclude_id)
     ids = conn.execute(query).scalars().all()  # read them all before writing, or SQLite revisits rows
-    for index, deal_id in enumerate(ids):
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(position=(index + 1) * STEP))
+    if ids:
+        conn.execute(
+            update(deals)
+            .where(deals.c.id == bindparam("deal_id"))
+            .values(position=bindparam("new_position")),
+            [{"deal_id": deal_id, "new_position": (i + 1) * STEP} for i, deal_id in enumerate(ids)],
+        )

@@ -9,6 +9,8 @@ import anyio
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.tests.conftest import JANE, token_for
+
 
 def _visible_elsewhere(db_path: Path, name: str) -> bool:
     with sqlite3.connect(db_path) as other:
@@ -33,7 +35,11 @@ def test_a_write_is_committed_before_the_reply_starts(
         "raw_path": b"/api/organizations",
         "query_string": b"",
         "root_path": "",
-        "headers": [(b"host", b"127.0.0.1:8765"), (b"content-type", b"application/json")],
+        "headers": [
+            (b"host", b"127.0.0.1:8765"),
+            (b"content-type", b"application/json"),
+            (b"authorization", f"Bearer {token_for(JANE)}".encode()),
+        ],
         "client": ("127.0.0.1", 50000),
         "server": ("127.0.0.1", 8765),
     }

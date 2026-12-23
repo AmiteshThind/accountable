@@ -1,6 +1,7 @@
 import { Building, DollarSign, LayoutDashboard, SquareKanban, User } from "lucide-react";
 import { NavLink } from "react-router";
 import styles from "./Layout.module.css";
+import { SignOutButton } from "./SignOutButton";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
@@ -33,7 +34,7 @@ export function Sidebar() {
       </nav>
       <div className={styles.foot}>
         <ThemeToggle />
-        <p className={styles.footNote}>Sample data · local</p>
+        <SignOutButton />
       </div>
     </aside>
   );

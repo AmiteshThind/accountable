@@ -3,7 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { request } from "@playwright/test";
+import { AUTH_URL, databaseUrl } from "../ports";
 import { expect, test } from "../support/fixtures";
+import { bearer } from "../support/people";
 import { dataRows, dialog, unique } from "../support/ui";
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -13,7 +15,7 @@ const python = process.platform === "win32" ? path.join(ROOT, ".venv", "Scripts"
 async function startServer(db: string): Promise<ChildProcess> {
   const server = spawn(python, ["-m", "backend"], {
     cwd: ROOT,
-    env: { ...process.env, ACCOUNTABLE_DB: db, ACCOUNTABLE_API_PORT: String(PORT), ACCOUNTABLE_RELOAD: "" },
+    env: { ...process.env, DATABASE_URL: databaseUrl(db), SUPABASE_URL: AUTH_URL, SUPABASE_PUBLISHABLE_KEY: "test", ACCOUNTABLE_API_PORT: String(PORT), ACCOUNTABLE_RELOAD: "" },
     stdio: "ignore",
   });
   const ctx = await request.newContext();
@@ -52,7 +54,7 @@ test.describe("criterion 2: changes last", () => {
   test("changes survive a server restart, and the seed command brings the sample data back", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "accountable-restart-"));
     const db = path.join(dir, "accountable.db");
-    const api = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}` });
+    const api = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}`, extraHTTPHeaders: await bearer("jane") });
     let server = await startServer(db);
     try {
       // A new database is seeded on first start (S5).
@@ -69,7 +71,7 @@ test.describe("criterion 2: changes last", () => {
       await stopServer(server);
 
       // npm run seed resets it to the sample data (G3).
-      const seed = spawnSync("npm", ["run", "seed"], { cwd: ROOT, env: { ...process.env, ACCOUNTABLE_DB: db }, encoding: "utf8", shell: process.platform === "win32" });
+      const seed = spawnSync("npm", ["run", "seed"], { cwd: ROOT, env: { ...process.env, DATABASE_URL: databaseUrl(db), SUPABASE_URL: AUTH_URL, SUPABASE_PUBLISHABLE_KEY: "test" }, encoding: "utf8", shell: process.platform === "win32" });
       expect(seed.status, seed.stderr).toBe(0);
       expect(seed.stdout).toContain("15 organizations, 45 contacts, 60 deals and 150 activities");
 

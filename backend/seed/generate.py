@@ -1,7 +1,7 @@
 """Builds the sample data relative to "today", from a fixed random seed (S1–S4, Decision 10).
 
-`generate()` is pure: the same `today` and `now` always give the same data. `seed_database()`
-empties the database and loads the data in one transaction.
+`generate()` is pure: the same `today` and `now` always give the same data. `seed()`
+empties the database and loads the data in the caller's transaction.
 """
 
 import calendar
@@ -11,9 +11,10 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import Engine, delete, insert
+from sqlalchemy import Connection, delete, func, insert, select
 
 from backend.core.clock import utc_now
+from backend.core.db import POSTGRES_SCHEMA, is_postgres
 from backend.core.schema import activities, contacts, deals, organizations
 from backend.domain.deals import stage_change_text
 from backend.domain.stages import OPEN_STAGES, PROBABILITY, STAGES, Stage
@@ -199,7 +200,7 @@ class _Builder:
         values.setdefault("contact_id", None)
         values.setdefault("deal_id", None)
         values["id"] = len(self.data.activities) + 1
-        values["created_at"] = values["occurred_at"]
+        values["created_at"] = values["updated_at"] = values["occurred_at"]
         self.data.activities.append(values)
 
     def add_stage_changes(self) -> None:
@@ -279,19 +280,24 @@ class _Builder:
             )
 
 
-def load(engine: Engine, data: Dataset) -> None:
-    with engine.begin() as conn:
-        conn.execute(delete(activities))
-        conn.execute(delete(deals))
-        conn.execute(delete(contacts))
-        conn.execute(delete(organizations))
-        conn.execute(insert(organizations), data.organizations)
-        conn.execute(insert(contacts), data.contacts)
-        conn.execute(insert(deals), data.deals)
-        conn.execute(insert(activities), data.activities)
+def load(conn: Connection, data: Dataset) -> None:
+    conn.execute(delete(activities))
+    conn.execute(delete(deals))
+    conn.execute(delete(contacts))
+    conn.execute(delete(organizations))
+    conn.execute(insert(organizations), data.organizations)
+    conn.execute(insert(contacts), data.contacts)
+    conn.execute(insert(deals), data.deals)
+    conn.execute(insert(activities), data.activities)
+    if is_postgres(conn):
+        # The rows bring their own IDs, which Postgres doesn't count. Without this the next record
+        # added would get ID 1 again and fail.
+        for table in (organizations, contacts, deals, activities):
+            counter = func.pg_get_serial_sequence(f"{POSTGRES_SCHEMA}.{table.name}", "id")
+            conn.execute(select(func.setval(counter, select(func.max(table.c.id)).scalar_subquery())))
 
 
-def seed_database(engine: Engine, today: date, now: datetime | None = None) -> Dataset:
+def seed(conn: Connection, today: date, now: datetime | None = None) -> Dataset:
     data = generate(today, now or utc_now())
-    load(engine, data)
+    load(conn, data)
     return data

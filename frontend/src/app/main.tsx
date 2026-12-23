@@ -3,7 +3,7 @@ import "../shared/styles/global.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import { Providers } from "./providers";
+import { SignedIn } from "../features/auth/SignedIn";
 import { routes } from "./routes";
 
 const root = document.getElementById("root");
@@ -13,8 +13,8 @@ const router = createBrowserRouter(routes);
 
 createRoot(root).render(
   <StrictMode>
-    <Providers>
+    <SignedIn>
       <RouterProvider router={router} />
-    </Providers>
+    </SignedIn>
   </StrictMode>,
 );

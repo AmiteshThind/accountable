@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, and_, func, select
+from sqlalchemy import BigInteger, Connection, and_, cast, func, select
 
 from backend.core.schema import activities, deals
 from backend.domain.followups import follow_up_state, upcoming_until
@@ -76,7 +76,7 @@ def build_dashboard(conn: Connection, today: date) -> dict[str, Any]:
                 deals.c.stage,
                 func.count(deals.c.id),
                 func.coalesce(func.sum(deals.c.value), 0),
-                func.coalesce(func.sum(deals.c.value * deals.c.probability), 0),
+                func.coalesce(func.sum(cast(deals.c.value, BigInteger) * deals.c.probability), 0),
             )
             .where(deals.c.stage.in_(OPEN_STAGES))
             .group_by(deals.c.stage)
@@ -84,7 +84,7 @@ def build_dashboard(conn: Connection, today: date) -> dict[str, Any]:
     }
     for stage in OPEN_STAGES:
         count, value, weighted = totals.get(stage, (0, 0, 0))
-        expected = weighted / 100
+        expected = int(weighted) / 100  # Postgres adds big numbers up as decimals
         funnel.append(
             {"stage": stage, "label": LABELS[stage], "count": count, "value": value, "expected": expected}
         )

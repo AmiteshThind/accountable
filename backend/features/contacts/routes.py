@@ -10,6 +10,7 @@ from backend.core.db import Conn
 from backend.features.activities.timelines import contact_timeline
 from backend.features.contacts import service
 from backend.features.contacts.models import ContactCreate, ContactUpdate
+from backend.features.people.service import Author
 
 router = APIRouter(prefix="/api/contacts", tags=["contacts"])
 
@@ -20,8 +21,8 @@ def list_contacts(conn: Conn) -> list[dict[str, Any]]:
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactCreate, conn: Conn) -> dict[str, Any]:
-    return service.create_contact(conn, body)
+def create_contact(body: ContactCreate, conn: Conn, author: Author) -> dict[str, Any]:
+    return service.create_contact(conn, body, author)
 
 
 @router.get("/{contact_id}")
@@ -30,8 +31,8 @@ def get_contact(contact_id: int, conn: Conn, today: date = Depends(get_today)) -
 
 
 @router.patch("/{contact_id}")
-def update_contact(contact_id: int, body: ContactUpdate, conn: Conn) -> dict[str, Any]:
-    return service.update_contact(conn, contact_id, body)
+def update_contact(contact_id: int, body: ContactUpdate, conn: Conn, author: Author) -> dict[str, Any]:
+    return service.update_contact(conn, contact_id, body, author)
 
 
 @router.get("/{contact_id}/delete-impact")

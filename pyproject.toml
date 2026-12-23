@@ -4,8 +4,12 @@ version = "0.1.0"
 description = "Accountable: a sales CRM that runs on your own computer."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.168.4",
+    "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.4",
+    "pyjwt[crypto]>=2.15.1",
+    "python-dotenv>=1.2.4",
     "sqlalchemy>=2.1.10",
     "uvicorn[standard]>=0.58.0",
 ]

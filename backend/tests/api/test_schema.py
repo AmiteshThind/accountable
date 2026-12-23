@@ -67,7 +67,8 @@ def test_activity_needs_exactly_one_record(engine: Engine) -> None:
     with engine.begin() as conn:
         org_id = _org(conn)
         deal_id = _deal(conn, org_id)
-    base = {"type": "note", "description": "x", "occurred_at": NOW, "created_at": NOW, "done": False}
+    base = {"type": "note", "description": "x", "occurred_at": NOW, "done": False}
+    base |= {"created_at": NOW, "updated_at": NOW}
     with pytest.raises(IntegrityError), engine.begin() as conn:
         conn.execute(insert(activities).values(**base))
     with engine.begin() as conn:

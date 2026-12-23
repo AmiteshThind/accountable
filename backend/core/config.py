@@ -1,37 +1,82 @@
-"""Settings, read from the environment once at startup."""
+"""Settings, read from the environment first and then from `.env`."""
 
 import os
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from dotenv import dotenv_values
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = REPO_ROOT / ".env"
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
+REQUIRED = ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")
+
+
+class SettingsError(RuntimeError):
+    """A setting is missing or unusable. The message is fit to print and never holds a secret."""
+
+
+class UnsafeHostError(SettingsError):
+    pass
 
 
 @dataclass(frozen=True)
 class Settings:
-    host: str
-    port: int
-    reload: bool
-    db_path: Path
-    allow_remote: bool
-    dev: bool
+    # Holds the database password, so it stays out of anything printed or logged (X14).
+    database_url: str = field(repr=False)
+    supabase_url: str
+    host: str = "127.0.0.1"
+    port: int = 8765
+    reload: bool = False
+    allow_remote: bool = False
+    # The app's own name on the internet, which Render sets.
+    public_host: str | None = None
+    # The built frontend. Not set in development, where Vite serves the pages.
+    frontend_dir: Path | None = None
 
 
-def load_settings() -> Settings:
+def load_settings(environ: Mapping[str, str] = os.environ, env_file: Path = ENV_FILE) -> Settings:
+    values = {**dotenv_values(env_file), **{key: value for key, value in environ.items() if value}}
+    missing = [name for name in REQUIRED if not values.get(name)]
+    if missing:
+        raise SettingsError(f"Accountable can't start without {', '.join(missing)}. Set it in .env.")
+
+    def read(name: str, default: str = "") -> str:
+        return values.get(name) or default
+
+    public_host = read("RENDER_EXTERNAL_HOSTNAME").lower() or None
+    # Render chooses the port. Anywhere else, PORT could be meant for some other program.
+    default_port = read("PORT", "10000") if public_host else "8765"
     return Settings(
-        host=os.environ.get("ACCOUNTABLE_HOST", "127.0.0.1"),
-        port=int(os.environ.get("ACCOUNTABLE_API_PORT", "8765")),
-        reload=os.environ.get("ACCOUNTABLE_RELOAD") == "1",
-        db_path=Path(os.environ.get("ACCOUNTABLE_DB", REPO_ROOT / "data" / "accountable.db")),
-        allow_remote=os.environ.get("ACCOUNTABLE_ALLOW_REMOTE") == "1",
-        dev=os.environ.get("ACCOUNTABLE_RELOAD") == "1",
+        database_url=read("DATABASE_URL"),
+        supabase_url=_supabase_url(read("SUPABASE_URL")),
+        host=read("ACCOUNTABLE_HOST", "127.0.0.1"),
+        port=int(read("ACCOUNTABLE_API_PORT", default_port)),
+        reload=read("ACCOUNTABLE_RELOAD") == "1",
+        allow_remote=read("ACCOUNTABLE_ALLOW_REMOTE") == "1",
+        public_host=public_host,
+        frontend_dir=_frontend_dir(read("ACCOUNTABLE_FRONTEND")),
     )
 
 
-class UnsafeHostError(RuntimeError):
-    pass
+def _frontend_dir(value: str) -> Path | None:
+    if not value:
+        return None
+    built = REPO_ROOT / value
+    if not (built / "index.html").is_file():
+        raise SettingsError("The frontend hasn't been built yet. Run `npm run build` first.")
+    return built
+
+
+def _supabase_url(value: str) -> str:
+    parts = urlsplit(value)
+    # The keys that prove who someone is come from here, and plain HTTP could be tampered with.
+    if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
+        raise SettingsError("SUPABASE_URL must start with https://.")
+    return value.rstrip("/")
 
 
 def check_bind(settings: Settings) -> None:

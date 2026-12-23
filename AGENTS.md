@@ -35,7 +35,7 @@ Functions have a maximum cyclomatic complexity of 15 (ESLint's `complexity` rule
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to any branch: gitleaks first, then `npm run check`. If it fails, the Playwright report is uploaded as an artifact.
+`.github/workflows/ci.yml` runs on every push to any branch: gitleaks first, then `npm run check:quick`. CI leaves out the end-to-end tests, so run `npm run check` locally before you call a piece of work done.
 
 ## Hooks
 

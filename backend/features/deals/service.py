@@ -19,11 +19,13 @@ from backend.domain.stages import Stage, is_closed
 from backend.features.common import require_not_null, row_dict
 from backend.features.deals.models import DealCreate, DealMove, DealUpdate
 from backend.features.deals.positions import position_between, renumber, top_position
+from backend.features.people.service import author_emails
 
 
 def _select():
     return select(
         deals,
+        *author_emails(deals),
         organizations.c.name.label("organization_name"),
         contacts.c.name.label("contact_name"),
     ).select_from(
@@ -75,7 +77,9 @@ def _check_contact(conn: Connection, contact_id: int | None, org_id: int) -> Non
         raise Invalid("The main contact must work at the deal's organization.", field="contact_id")
 
 
-def record_stage_change(conn: Connection, deal_id: int, from_stage: Stage, to_stage: Stage) -> None:
+def record_stage_change(
+    conn: Connection, deal_id: int, from_stage: Stage, to_stage: Stage, author: str
+) -> None:
     """R5: a system entry on the deal's timeline."""
     now = utc_now()
     conn.execute(
@@ -88,6 +92,9 @@ def record_stage_change(conn: Connection, deal_id: int, from_stage: Stage, to_st
             from_stage=from_stage,
             to_stage=to_stage,
             created_at=now,
+            created_by=author,
+            updated_at=now,
+            updated_by=author,
         )
     )
 
@@ -96,7 +103,7 @@ def list_deals(conn: Connection, today: date) -> list[dict[str, Any]]:
     return deal_rows(conn, today)
 
 
-def create_deal(conn: Connection, body: DealCreate, today: date) -> dict[str, Any]:
+def create_deal(conn: Connection, body: DealCreate, today: date, author: str) -> dict[str, Any]:
     _check_organization(conn, body.organization_id)
     _check_contact(conn, body.contact_id, body.organization_id)
     manual = body.probability is not None
@@ -116,14 +123,16 @@ def create_deal(conn: Connection, body: DealCreate, today: date) -> dict[str, An
             close_date=close_date,
             position=top_position(conn, body.stage),  # B5: new cards go to the top
             created_at=now,
+            created_by=author,
             updated_at=now,
+            updated_by=author,
         )
     )
     assert result.inserted_primary_key is not None
     return get_row(conn, result.inserted_primary_key[0], today)
 
 
-def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date) -> dict[str, Any]:
+def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, author: str) -> dict[str, Any]:
     current = _raw(conn, deal_id)
     data = body.model_dump(exclude_unset=True)
     require_not_null(data, "name", "organization_id", "stage", "value")
@@ -152,7 +161,7 @@ def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date) -
             close_date=change.close_date,
             position=top_position(conn, new_stage),
         )
-        record_stage_change(conn, deal_id, current["stage"], new_stage)
+        record_stage_change(conn, deal_id, current["stage"], new_stage, author)
 
     for field in ("name", "organization_id", "contact_id", "stage", "value", "close_date"):
         if field in data:
@@ -167,7 +176,11 @@ def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date) -
             values["probability"] = data["probability"]
             values["probability_manual"] = True
     if values:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_at=utc_now()))
+        conn.execute(
+            update(deals)
+            .where(deals.c.id == deal_id)
+            .values(**values, updated_at=utc_now(), updated_by=author)
+        )
     return get_row(conn, deal_id, today)
 
 
@@ -182,7 +195,7 @@ def _neighbour_position(conn: Connection, neighbour_id: int | None, deal_id: int
     return float(row[1])
 
 
-def move_deal(conn: Connection, deal_id: int, body: DealMove, today: date) -> dict[str, Any]:
+def move_deal(conn: Connection, deal_id: int, body: DealMove, today: date, author: str) -> dict[str, Any]:
     """B2: sets the stage (with R1, R4 and R5) and a position between the given neighbours."""
     current = _raw(conn, deal_id)
     above = _neighbour_position(conn, body.before_id, deal_id, body.stage)
@@ -205,8 +218,10 @@ def move_deal(conn: Connection, deal_id: int, body: DealMove, today: date) -> di
             probability_manual=change.probability_manual,
             close_date=change.close_date,
         )
-        record_stage_change(conn, deal_id, current["stage"], body.stage)
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_at=utc_now()))
+        record_stage_change(conn, deal_id, current["stage"], body.stage, author)
+    conn.execute(
+        update(deals).where(deals.c.id == deal_id).values(**values, updated_at=utc_now(), updated_by=author)
+    )
     return get_row(conn, deal_id, today)
 
 

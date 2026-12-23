@@ -9,6 +9,7 @@ from backend.core.clock import get_today
 from backend.core.db import Conn
 from backend.features.organizations import service
 from backend.features.organizations.models import OrganizationCreate, OrganizationUpdate
+from backend.features.people.service import Author
 
 router = APIRouter(prefix="/api/organizations", tags=["organizations"])
 
@@ -19,8 +20,8 @@ def list_organizations(conn: Conn) -> list[dict[str, Any]]:
 
 
 @router.post("", status_code=201)
-def create_organization(body: OrganizationCreate, conn: Conn) -> dict[str, Any]:
-    return service.create_organization(conn, body)
+def create_organization(body: OrganizationCreate, conn: Conn, author: Author) -> dict[str, Any]:
+    return service.create_organization(conn, body, author)
 
 
 @router.get("/{org_id}")
@@ -29,8 +30,8 @@ def get_organization(org_id: int, conn: Conn, today: date = Depends(get_today)) 
 
 
 @router.patch("/{org_id}")
-def update_organization(org_id: int, body: OrganizationUpdate, conn: Conn) -> dict[str, Any]:
-    return service.update_organization(conn, org_id, body)
+def update_organization(org_id: int, body: OrganizationUpdate, conn: Conn, author: Author) -> dict[str, Any]:
+    return service.update_organization(conn, org_id, body, author)
 
 
 @router.get("/{org_id}/delete-impact")

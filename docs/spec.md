@@ -8,7 +8,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## Product
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use. It opens in light mode, and a toggle on every page switches it to dark mode.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM that a small team shares on the web: a private Salesforce that does the everyday CRM essentials really well. Everyone signs in, works on the same records and can see who added each one. It should feel sharp, modern and professional, and be a pleasure to use. It has a light and a dark mode, and follows the device's setting until someone chooses.
 
 It has five sections:
 
@@ -18,24 +18,30 @@ It has five sections:
 - **Deals**: the potential sales, each with its stage, value, close date and timeline.
 - **Pipeline**: the deals as cards on a board, one column per stage, moved by dragging (B1–B10).
 
+A bar across the top of every page holds a search box that finds any organization, contact or deal (F1–F7), and a menu under your initials for the theme and signing out (U1–U4).
+
 ### Users and systems
 
-- One salesperson, using Accountable on their own computer every day. The rest of the sales team may join later.
-- No other systems are involved.
+- A small sales team, each using Accountable every day in a browser on their own computer. Everyone sees and can change everything.
+- Whoever runs Accountable for the team. They add and remove people in Supabase's dashboard and look after the deployment.
+- **Supabase** provides sign-in (Supabase Auth) and the database (Postgres).
+- **Render** hosts the app.
 
 ### Constraints
 
 - The technology in `docs/TECH_STACK.md`.
-- Runs locally with one documented command on Mac, Linux and Windows, and needs no internet connection, including for its fonts.
-- Every change is kept across a refresh and a restart. One documented command resets the data to the sample data.
+- Runs on Render's free plan as one web service. It also runs locally with one documented command on Mac, Linux and Windows.
+- Needs an internet connection, for Supabase. Fonts and every other asset are bundled with the app. The tests need no connection, apart from the dependency audits.
+- Every change is kept across a refresh and a restart. One documented command resets the data to the sample data, with a safeguard for the team's shared data (G3).
 - Stays quick and smooth with up to about 1,000 records of each kind.
 
 ### Not in the product
 
-- Sign-in, user accounts, several users sharing data, or a record of who did what.
-- Access from anywhere but the computer it runs on.
+- Roles and permissions, private records, or a full history of every change. Accountable keeps who added a record and who last changed it, and nothing in between.
+- Signing up, resetting or changing a password in the app, or signing in with Google or a magic link.
+- Moving data from a local SQLite file into Supabase.
+- Live updates while someone else is working. Other people's changes show the next time a page loads its data.
 - A layout for phones.
-- Following the device's own light or dark setting. The mode only changes with the toggle.
 - AI features; email, calendar or phone integrations.
 - Currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
@@ -58,11 +64,20 @@ These were concerns raised while the product was specified, and they were agreed
 
 These were agreed for dark mode on 2026-12-22.
 
-13. **Dark mode toggle.** A sun/moon button labelled "Dark mode" sits at the foot of the sidebar, under the nav, so it's on every page.
-14. **Remembering the mode.** The mode is remembered in the browser, like the chart view and collapsed columns, and is applied before the page is first drawn, so a reload never flashes light mode.
+13. **Choosing the theme.** Light, Dark and System are in the menu under your initials, which is on every page (U2). This replaced a "Dark mode" button at the foot of the sidebar.
+14. **Remembering the theme.** The choice is remembered in the browser, like the chart view and collapsed columns, so it belongs to the browser and stays after signing out. It's applied before the page is first drawn, so a reload never flashes the other mode. System is the default for anyone who hasn't chosen.
 15. **Dark surfaces.** Dark mode uses the brand's dark surfaces: a `#04232E` page, black panels and cards, and Sea Mist `#CDD8DB` ink. The sidebar stays Midnight with Sea Mist text in both modes.
 16. **Lighter text shades in dark mode.** The darker `-text` shades used on white are too dark on black, so dark mode has its own lighter `-text` shades, each at least 4.5:1 on black panels, on the page background and on its own badge tint.
 17. **Negotiation in dark mode.** Midnight, the Negotiation color, can hardly be seen on black (about 1.3:1 against the page). In dark mode Negotiation uses a lighter Midnight, `#5B97AC`, so it still reads as Midnight's blue and stays apart from Lost's grey.
+
+These were agreed for sign-in, search and the user menu on 2026-12-23.
+
+18. **Names come from email addresses.** People added in Supabase's dashboard have an email address and no name, so a person's name is worked out from it (A5). There's no screen for entering a name.
+19. **Seeding shared data.** `npm run seed` deletes everything, so it refuses to touch a Postgres database unless it's given an explicit confirmation flag (G3).
+20. **Sample data has no author.** Nobody added the sample records, so they show "Sample data" where a person's name would be. Changing one records who changed it.
+21. **Sample data loads once.** It's loaded when the tables are first created, and never because the tables happen to be empty. Render restarts the app often, and a team that has cleared out the sample data shouldn't get it back.
+22. **The database is reached only through the backend.** The publishable key is visible to anyone who opens the app, and Supabase can offer tables directly to anyone holding it. Accountable's tables are kept out of reach of that route (X12).
+23. **Last save wins.** If two people edit the same record at once, the later save is kept, with no warning. "Last changed by" shows whose it was.
 
 ## Requirements
 
@@ -70,14 +85,49 @@ Each requirement has an ID so tests and reviews can refer to it.
 
 ### General
 
-- **G1** Runs locally with `npm run dev` on Mac, Linux and Windows, needs no internet connection, and opens on the dashboard.
-- **G2** Every change is saved straight away to a local SQLite file and is still there after a refresh or restart.
-- **G3** `npm run seed` resets the database to the sample data.
-- **G4** Opens in light mode, with a dark mode (G8). Designed for laptop and desktop screens 1280px wide or more. Works down to 1024px without breaking.
+- **G1** The team uses it at its `onrender.com` address. It also runs locally with `npm run dev` on Mac, Linux and Windows. It opens on the dashboard once you're signed in.
+- **G2** Every change is saved straight away to the shared Postgres database and is still there after a refresh or restart. Everyone else sees it the next time their page loads its data, which includes coming back to the browser tab.
+- **G3** `npm run seed` resets the database to the sample data. On a Postgres database it changes nothing and stops with a message saying which database it would wipe and that this deletes the whole team's data, unless it's run as `npm run seed -- --delete-shared-data` (Decision 19).
+- **G4** Has a light and a dark mode (G8). Designed for laptop and desktop screens 1280px wide or more. Works down to 1024px without breaking.
 - **G5** Dates are shown in US format (Dec 21, 2026) in the computer's local time zone. Money is shown in US dollars with no cents ($12,500). Chart axes may shorten large amounts ($1.2M).
-- **G6** Stays quick and smooth with up to about 1,000 records of each kind.
+- **G6** Stays quick and smooth with up to about 1,000 records of each kind. On Render's free plan the app sleeps when nobody is using it, so the first visit after a quiet spell can take about a minute. This applies once it's awake.
 - **G7** Shows no errors in the browser console during normal use.
-- **G8** A "Dark mode" toggle at the foot of the sidebar switches every page between light and dark mode (Decision 13). Light mode is the default. The choice is remembered in the browser and applied before the page is first drawn, so it survives a reload with no flash of the other mode (Decision 14). Everything follows the mode: pages, tables, the pipeline, charts and their tooltips, dialogs, toasts and form errors. Light mode looks exactly as it did before dark mode was added, apart from the toggle.
+- **G8** The theme is Light, Dark or System, chosen in the user menu (U2). System follows the device's setting, and changes with it while the app is open. System is the default until someone chooses, and a light or dark choice saved before System existed is kept. The choice is remembered in the browser and applied before the page is first drawn, so it survives a reload with no flash of the other mode (Decision 14). Everything follows the mode: the sign-in screen, pages, menus, tables, the pipeline, charts and their tooltips, dialogs, toasts and form errors.
+
+### Signing in
+
+- **A1** Signed out, every page address shows the sign-in screen and nothing else, and every API route refuses with 401. The one exception is `GET /api/health`, which Render uses to check the app is up and which says nothing but that.
+- **A2** Signing in takes an email address and a password, checked by Supabase Auth. Afterwards you land on the page you asked for. A wrong email or password gives one message that doesn't say which was wrong.
+- **A3** There's no sign-up page. People are added in Supabase's dashboard with an email address and a password, and sign-ups are turned off in the Supabase project.
+- **A4** You stay signed in across reloads and restarts of the browser, until you sign out. If the session ends for another reason, the sign-in screen appears with "You've been signed out. Sign in again to continue.", and signing in returns you to the same page.
+- **A5** A person's name comes from the part of their email address before the `@`. Anything from a `+` on is dropped, the rest is split at dots, hyphens and underscores, and each word gets a capital: `jane.smith@acme.com` is "Jane Smith". Initials are the first letters of the first and last words (JS), or one letter if there's only one word.
+- **A6** Signing out ends the session in that browser and clears every record it had loaded, so the next person to use the browser sees nothing of it.
+
+### Who added and changed records
+
+- **W1** Every organization, contact, deal and activity records who added it and when, and who last changed it and when. The backend takes the person from the checked sign-in, never from anything else in the request.
+- **W2** Saving an edit, moving a deal on the board and marking a follow-up done or not done all count as changes to that record. Side effects on other records don't, such as renumbering a column or a deal losing its deleted main contact.
+- **W3** A stage-change entry (R5) is added by the person who moved the deal.
+- **W4** Each record page shows "Added by Jane Smith on Dec 21, 2026". Once it's been changed, it also shows "Last changed by Sam Lee on Dec 23, 2026".
+- **W5** Every activity shows who added it, in timelines and in the dashboard's follow-ups and recent activity. If someone else changed it last, its timeline entry shows that too.
+- **W6** Names stay on records after a person is removed from Supabase. Sample records show "Sample data" (Decision 20).
+
+### Search
+
+- **F1** The search box in the top bar finds organizations, contacts and deals by any part of their name, from any page. It searches names only. The search boxes on the table pages (T1) still cover every text column of their own table.
+- **F2** Case doesn't matter, including for accented letters: "É" matches "é". Every other character is matched as typed, so `%` and `_` have no special meaning. Results are the same on SQLite and Postgres.
+- **F3** Results appear as you type, from the second character, in a panel under the box. They're grouped as Organizations, Contacts and Deals, with up to 5 in each group. Names that start with the search come first, then the rest, each in alphabetical order.
+- **F4** Each result shows its name with the matching part in bold, and a line to tell it apart: an organization's industry, a contact's organization, or a deal's organization and stage.
+- **F5** Choosing a result opens its page, closes the panel and clears the box.
+- **F6** The arrow keys move through the results, Enter opens one and Esc closes the panel. Screen readers hear how many results there are.
+- **F7** With no matches the panel says "Nothing matches 'acme'. Try part of a name." If the search fails, it says so and the page underneath carries on working.
+
+### User menu
+
+- **U1** A round button with your initials sits at the right of the top bar on every page. It opens a menu with your name and email address, the theme and "Sign out".
+- **U2** The theme is a choice of Light, Dark or System, with the current one marked. Choosing one applies it at once and leaves the menu open.
+- **U3** "Sign out" signs you out (A6) and shows the sign-in screen.
+- **U4** The menu works with the keyboard: Enter or Space opens it, the arrow keys move, and Esc closes it and returns to the button.
 
 ### Records
 
@@ -87,6 +137,8 @@ Each requirement has an ID so tests and reviews can refer to it.
 | Contact | name, email, phone, job title, organization, status | name | Status is lead, qualified or customer, and starts as lead. Organization is optional |
 | Deal | name, organization, main contact, stage, value, probability, close date | name, organization, stage | Value is whole US dollars, starting at 0. Probability is 0–100% |
 | Activity | type, contact or deal, description, occurred at, follow-up date, done | type, one of contact or deal, description, occurred at | Type is note, call or email. `stage_change` is system-only |
+
+Every record also keeps who added it and who last changed it (W1).
 
 - **R1** Stage probabilities: New 10%, Qualified 20%, Proposal 40%, Negotiation 70%, Won 100%, Lost 0%. A new deal takes its stage's probability. Moving a deal to another stage sets that stage's probability, even if the old one was set by hand. A probability set by hand is kept until the stage changes.
 - **R2** A deal is **open** if its stage isn't Won or Lost. An open deal whose close date is before today is **late**.
@@ -124,7 +176,7 @@ Each requirement has an ID so tests and reviews can refer to it.
 - **P1** An organization's page shows its details, its contacts and its deals. Each links to the record's own page, and you can add a contact or deal for this organization from here.
 - **P2** A contact's page shows their details, their organization (linked), their deals and a timeline. The timeline holds activities logged on the contact plus activities on deals where they're the main contact.
 - **P3** A deal's page shows its details (stage, value, probability, expected, close date, organization, main contact) and its timeline. The stage can be changed here too, which follows R1, R4 and R5.
-- **P4** Timelines are newest first. Each entry shows its type icon, description, when it happened, its record (if it came from a deal) and its follow-up date and done state.
+- **P4** Timelines are newest first. Each entry shows its type icon, description, when it happened, who added it, its record (if it came from a deal) and its follow-up date and done state.
 - **P5** From a contact or deal page you can log an activity (type, description, occurred at, which defaults to now, and an optional follow-up date). You can edit or delete activities and mark follow-ups done or not done. Stage-change entries can't be edited or deleted.
 
 ### Pipeline
@@ -148,8 +200,8 @@ Each requirement has an ID so tests and reviews can refer to it.
   - **Deals won and lost**: a bar chart of deals won and lost by month, side by side, with the 12-month counts above it.
 - **H3** The chart's title, total and legend change with the view. The chosen view is remembered in the browser.
 - **H4** A pipeline funnel: one bar per open stage, showing the deal count, total value and expected revenue at that stage, in the stage colors.
-- **H5** Follow-ups: overdue ones first, then upcoming (Decision 7). Each shows its description, record and date, links to its record and has a check box to mark it done.
-- **H6** Recent activity: the 8 latest activities of any type, including stage changes, with links to their records.
+- **H5** Follow-ups: overdue ones first, then upcoming (Decision 7). Each shows its description, record, date and who added it, links to its record and has a check box to mark it done.
+- **H6** Recent activity: the 8 latest activities of any type, including stage changes, with who added each one and links to their records.
 - **H7** All dashboard figures come from the server in one request and match the data. Marking a deal won or adding a follow-up shows up on the next visit with no restart.
 
 ### Sample data
@@ -158,14 +210,14 @@ Each requirement has an ID so tests and reviews can refer to it.
 - **S2** Won and lost deals in every one of the last 12 months, open deals closing over the next 4 months, and at least 3 late deals.
 - **S3** At least 3 overdue and 5 upcoming follow-ups, and some done ones.
 - **S4** Realistic made-up names, companies, amounts ($2,000–$250,000) and activity notes. All dates are relative to the day the seed runs (Decision 10).
-- **S5** The database is seeded the first time the app starts with no database file, and again on `npm run seed`.
+- **S5** The sample data is loaded once, when the app starts and creates its tables for the first time (Decision 21), and again on `npm run seed` (G3).
 
-### Local security
+### Security
 
-There's no sign-in, so these rules protect the data from other websites open in the same browser, and from harmful text saved in records. Rules that only matter once the app is deployed, such as sign-in and rate limits, are left until the app is deployed.
+Accountable is on the public internet, so these rules keep out anyone who isn't on the team, and protect the data from other websites open in the same browser and from harmful text saved in records. Supabase Auth limits repeated sign-in attempts. Accountable adds no rate limits of its own.
 
-- **X1** The backend and the Vite dev server listen on `127.0.0.1` only. The backend refuses to start on any other address unless `ACCOUNTABLE_ALLOW_REMOTE=1` is set on purpose.
-- **X2** Requests whose `Host` header isn't `localhost` or `127.0.0.1` (with any port) are refused with 400. This blocks DNS rebinding.
+- **X1** On a person's own computer, the backend and the Vite dev server listen on `127.0.0.1` only. The backend refuses to start on any other address unless `ACCOUNTABLE_ALLOW_REMOTE=1` is set on purpose, as it is on Render.
+- **X2** Requests whose `Host` header isn't `localhost`, `127.0.0.1` (with any port) or, on Render, the app's own `onrender.com` name are refused with 400. This blocks DNS rebinding.
 - **X3** No CORS headers are sent. Every request that writes (POST, PATCH, DELETE with a body) must be `application/json`, or it's refused with 415. Together these stop other websites from changing data.
 - **X4** Request bodies over 1 MB are refused with 413. Text fields have maximum lengths, and longer values are refused with 422:
   - name 200, email 254, phone 50, job title 200, industry 100
@@ -175,15 +227,20 @@ There's no sign-in, so these rules protect the data from other websites open in 
 - **X5** Websites must use `http` or `https`. Links to them open in a new tab with `rel="noopener noreferrer"`, and any other scheme is never made into a link.
 - **X6** Text from records is always shown as text, never as HTML. Raw HTML rendering (`dangerouslySetInnerHTML`) isn't used anywhere, and the linter enforces it.
 - **X7** Every reply carries these headers:
-  - `Content-Security-Policy` allowing only the app's own scripts, styles, fonts and API, with no outside origins and `frame-ancestors 'none'`
+  - `Content-Security-Policy` allowing only the app's own scripts, styles, fonts and API, with `frame-ancestors 'none'`. The only outside origin is the project's own `SUPABASE_URL`, and only for connections
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: no-referrer`
 
   In development, the CSP adds only what Vite's hot reload needs.
 - **X8** Error replies give a plain message and never a stack trace, SQL or file path.
-- **X9** All SQL goes through SQLAlchemy Core with bound values. There's no raw SQL, and no SQL is built from text.
-- **X10** The app makes no requests to the internet: fonts and every other asset are bundled.
+- **X9** All SQL goes through SQLAlchemy Core with bound values. There's no raw SQL, and no SQL is built from text. The one statement SQLAlchemy lacks, turning on row-level security, is added through its own extension point and used only in migrations.
+- **X10** The browser talks only to the app and to Supabase Auth. The backend talks only to Supabase. Fonts and every other asset are bundled.
 - **X11** `npm test` fails on high-severity issues from `npm audit` or `pip-audit`.
+- **X12** Supabase's Data API gives no access to Accountable's tables. Someone holding the publishable key, signed in or not, can't read or change a record except through the backend (Decision 22).
+- **X13** The backend checks the token on every request, using Supabase's public signing keys. It checks the signature, that the token came from this Supabase project and is for a signed-in user, and that it hasn't expired. Anything missing, malformed, expired, signed another way or signed by anyone else is refused with 401. If the keys can't be fetched, requests are refused with 503 and a message to try again, and nobody is signed out. Because the check doesn't ask Supabase about the person each time, someone removed in the dashboard keeps access until their current token expires, which is an hour at most on Supabase's usual setting.
+- **X14** The browser holds only the publishable key and the person's own session. The database address and its password stay in the backend, and never reach the built frontend, a reply or a log. Supabase's secret keys aren't used at all.
+- **X15** The code that deploys has no way round sign-in: no test account, switch or default user. The tests sign in through a stand-in for Supabase Auth that isn't part of the deployed app (see [Testing](#testing)).
+- **X16** The connection to Postgres is always encrypted.
 
 ## Design
 
@@ -212,7 +269,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 | `--danger` / `--on-strong` | `#C42850` / white | same | Danger buttons and error toasts (5.6:1) |
 | `--chart-axis` | `#073B4C` at 60% | `#CDD8DB` at 60% | Chart axis labels |
 | `--shadow` | `0 1px 2px rgb(7 59 76 / 6%), 0 4px 16px rgb(7 59 76 / 4%)` | `0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%)` | Panels and cards |
-| `--primary` | Sea Green `#06D6A0` | same | Primary buttons (Midnight text), Won, positive change, the revenue line |
+| `--primary` | Sea Green `#06D6A0` | same | Primary buttons and the initials button (Midnight text), Won, positive change, the revenue line |
 | `--primary-text` | `#04795B` (5.5:1 on white) | `#06D6A0` (11.1:1 on black) | Sea Green as text |
 | `--secondary` | Marigold `#FFC145` | same | Qualified, second chart series |
 | `--secondary-text` | `#8F5F00` (5.5:1) | `#FFC145` (13.0:1) | Marigold as text |
@@ -235,7 +292,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 
 - **Instrument Sans** for all headings and UI text. Page titles are 28px/600, section titles 18px/600, body 14px/400, labels 12px/500 in small caps style (uppercase, +0.04em tracking).
 - **JetBrains Mono** for every number that is read or compared: money, percentages, counts, dates in tables and IDs. Use tabular figures, right-aligned in tables.
-- **Instrument Serif** only as an accent: the dashboard greeting ("Good morning", in italic at 32px) and empty-state lines. Nowhere else.
+- **Instrument Serif** only as an accent: the dashboard greeting ("Good morning", in italic at 36px), the line on the sign-in screen and empty-state lines. Nowhere else.
 - Load all three with `@fontsource` (Decision 3).
 
 #### Shape and depth
@@ -256,13 +313,34 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 
 ### Layout
 
-- **Sidebar** (240px, fixed, left): a Midnight panel with Sea Mist text. It has the Accountable wordmark at the top with a small Sea Green mark, then the nav: Dashboard, Pipeline, Deals, Contacts, Organizations, each with a Lucide icon. The current page is marked with a Sea Green pill behind the icon and label. At the foot of the sidebar is the "Dark mode" toggle: a sun or moon icon with its label, which is a switch (`role="switch"`, `aria-checked`) that works with the keyboard. In light mode the sidebar is the only dark surface. In dark mode it stays Midnight against the darker page.
-- **Page header**: the page title on the left, the page's main action (a primary button) on the right. Below it, on table pages, the search box and filters.
+- **Sidebar** (240px, fixed, left): a Midnight panel with Sea Mist text. It has the Accountable wordmark at the top with a small Sea Green mark, then the nav: Dashboard, Pipeline, Deals, Contacts, Organizations, each with a Lucide icon. The current page is marked with a Sea Green pill behind the icon and label. Nothing sits at the foot of the sidebar. In light mode the sidebar is the only dark surface. In dark mode it stays Midnight against the darker page.
+- **Top bar** (64px, to the right of the sidebar): the search box on the left and the round initials button on the right, lined up with the content below. It sits straight on `--bg`, with no line or shadow under it, and stays in view as the page scrolls. It's the same on every page.
+- **Page header**: under the top bar, the page title on the left, the page's main action (a primary button) on the right. Below it, on table pages, the search box and filters.
 - **Content**: a max width of 1440px with 32px padding.
 - **Dialogs**: forms open in a centered dialog 520px wide with the title, fields, then Cancel and Save at the bottom right. Esc and clicking outside close it, but only after asking if there are unsaved changes.
 - **Toasts**: bottom right, gone after 4 seconds, for confirmations ("Deal deleted") in `--inverse` and errors in `--danger`.
 
 ### Screens
+
+#### Sign-in
+
+- One panel, 400px wide, centered on `--bg`, with no sidebar or top bar. It holds the Accountable wordmark with its Sea Green mark, the line "Sign in to see your pipeline." in Instrument Serif italic at 24px, then Email, Password and a full-width primary "Sign in" button. Below, in `--ink-muted`: "Need an account? Ask the person who runs Accountable for your team."
+- The email box has focus when the screen opens, and browsers and password managers can fill in both boxes. Enter signs in. The button shows a spinner while it waits.
+- Errors show above the button in `--alert-text`, and the email stays filled in:
+  - Wrong details: "That email and password don't match. Check them and try again."
+  - Too many tries: "Too many tries. Wait a few minutes and try again."
+  - No connection: "Couldn't reach the sign-in service. Check your internet connection and try again."
+- While a saved session is being checked, the page shows the loading state, so the sign-in screen never flashes for someone who's signed in.
+
+#### Search
+
+- The box is 360px wide and 36px tall, on `--panel` with an 8px radius, a search icon and the text "Search organizations, contacts and deals". At 1024px it shrinks to fit rather than pushing out the initials button.
+- The results panel is `--panel` with a 12px radius and `--shadow`, 480px wide and lined up with the box's left edge. Group names are 12px uppercase muted labels. Each result is a 48px row with its section's sidebar icon, its name and a muted second line. A deal's stage shows as a chip. The highlighted row uses `--bg`.
+
+#### User menu
+
+- The button is a 36px circle in `--primary` with Midnight initials in Instrument Sans at 13px/600. Its accessible name is "Your account, Jane Smith".
+- The menu is 260px wide, lined up with the button's right edge, on `--panel` with a 12px radius and `--shadow`. Your name (600) and email address (muted) are at the top, then a "Theme" label over three rows, Light, Dark and System, with sun, moon and monitor icons and a check mark on the current one. "Sign out" is last. Space separates the groups, with no lines.
 
 #### Dashboard
 
@@ -298,8 +376,8 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
   - Both views have months on the x axis ("Jan", "Feb", with the year at the turn) in 11px Mono. The y axis is shortened dollars or whole counts.
 - **Pipeline panel** (about 43%): one row per open stage, with a stage dot, name and count, then a bar on a `--bg` track whose length is the stage's value compared with New. The expected part is solid and the rest is a 35% tint of the stage color. Value and expected revenue sit on the right in Mono. An "Open total" line runs along the bottom. Clicking a stage opens the pipeline.
 - **Follow-ups and recent activity**: two equal panels side by side.
-  - Follow-ups lists "Overdue · 3" in `--alert-text` first, then "Upcoming". Each row has a check box, the description, its record as a link, and the date on the right: overdue dates in `--alert-text` with a Raspberry dot, upcoming ones as "Today", "Tomorrow" or the date.
-  - Recent activity shows round type icons, the description, the record link and a relative time ("2 hours ago").
+  - Follow-ups lists "Overdue · 3" in `--alert-text` first, then "Upcoming". Each row has a check box, the description, its record as a link with who added it in muted text, and the date on the right: overdue dates in `--alert-text` with a Raspberry dot, upcoming ones as "Today", "Tomorrow" or the date.
+  - Recent activity shows round type icons, the description, the record link, who added it and a relative time ("Jane Smith · 2 hours ago").
 
 #### Tables (Organizations, Contacts, Deals)
 
@@ -310,9 +388,9 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 
 #### Record pages
 
-- A header panel holds the name (28px), key facts as label/value pairs and Edit and Delete buttons, plus a "Back to Deals" style link above it.
+- A header panel holds the name (28px), key facts as label/value pairs and Edit and Delete buttons, plus a "Back to Deals" style link above it. Under the facts, one muted 12px line shows who added the record and who last changed it (W4).
 - Below that are two columns. The left (about 40%) holds details and linked records as compact lists. The right (about 60%) holds the timeline, with a "Log activity" box at the top. In the box you pick a type with three toggle buttons (Note, Call, Email), then fill in a description, when it happened and an optional follow-up date.
-- Timeline entries hang off a thin vertical line, each with a round type icon (note `--ink`, call Cerulean, email Marigold, stage change Sea Green). A follow-up shows as a small row under the entry with a check box and its date, in alert colors if overdue.
+- Timeline entries hang off a thin vertical line, each with a round type icon (note `--ink`, call Cerulean, email Marigold, stage change Sea Green). Who added the entry sits beside its time in muted text: "Jane Smith · Dec 21, 2026". A follow-up shows as a small row under the entry with a check box and its date, in alert colors if overdue.
 - The deal page has a stage stepper across the header showing New → Negotiation, with Won and Lost as buttons on the right. Clicking a step moves the deal.
 
 #### Pipeline
@@ -330,8 +408,8 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 - Saves go straight to the server. Lists use cached queries that refresh after any change, so every screen stays in step.
 - Pipeline moves are optimistic (B4). Everything else waits for the server and shows a spinner on the button.
 - Form errors show under each field in `--alert-text` when you try to save, and again as you fix them.
-- The dark mode toggle switches the mode at once, with no reload, and keeps the current page, scroll position and any open dialog.
-- Keyboard: Tab order follows the layout, Enter opens a row, `/` focuses the search box, and dialogs trap focus. Drag and drop has keyboard support with announcements for screen readers.
+- Choosing a theme switches the mode at once, with no reload, and keeps the current page and scroll position. With System chosen, a change to the device's setting does the same, and keeps any open dialog.
+- Keyboard: Tab order follows the layout, Enter opens a row, `/` focuses the page's own search or filter box, or the top bar's on pages that have none, and dialogs trap focus. Drag and drop has keyboard support with announcements for screen readers.
 
 ## Technical design
 
@@ -339,6 +417,8 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 
 - React and TypeScript with Vite.
 - React Router for pages: `/`, `/pipeline`, `/deals`, `/deals/:id`, `/contacts`, `/contacts/:id`, `/organizations`, `/organizations/:id`.
+- Signing in, keeping the session fresh and signing out go straight from the browser to Supabase Auth. Every API request carries the session's access token in an `Authorization: Bearer` header. A 401 reply leads to the sign-in screen (A4).
+- The Supabase address and publishable key are put into the frontend when it's built. The build takes those two settings by name, so no other setting can end up in it (X14).
 - TanStack Query for server data and cache, with optimistic updates for pipeline moves.
 - TanStack Table for search, sort and paging, done in the browser, which is fine at about 1,000 rows (G6).
 - dnd-kit (`@dnd-kit/core` and `@dnd-kit/sortable`) for the pipeline, including keyboard dragging.
@@ -346,44 +426,50 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 - Radix UI primitives for dialogs, dropdowns, check boxes and toasts. React Hook Form with Zod for forms.
 - date-fns for dates, `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })` for money, and Lucide for icons.
 - Plain CSS with CSS variables, using CSS modules per component. All colors are tokens in `shared/styles/tokens.css`, with light values on `:root` and dark values on `:root[data-theme="dark"]`.
-- The mode is stored in `localStorage` under `accountable:theme` (`"light"` or `"dark"`), next to the other remembered choices. A small script file in `public/`, loaded from `index.html` before the app, sets `data-theme` before the first paint. It's a file rather than an inline script so the CSP (X7) still allows only the app's own scripts. A missing or unreadable value means light mode.
+- The theme is stored in `localStorage` under `accountable:theme` (`"light"`, `"dark"` or `"system"`), next to the other remembered choices. A small script file in `public/`, loaded from `index.html` before the app, works out the mode and sets `data-theme` before the first paint. It's a file rather than an inline script so the CSP (X7) still allows only the app's own scripts. A missing or unreadable value means System.
 - Vite proxies `/api` to the backend in development.
 
 ### Backend (`backend/`)
 
 - FastAPI with Pydantic models, served by Uvicorn.
-- SQLAlchemy Core (no ORM, no raw SQL) on a SQLite file at `data/accountable.db`. The path can be changed with `ACCOUNTABLE_DB`, which the tests use. `PRAGMA foreign_keys = ON` runs on every connection (Decision 12).
+- SQLAlchemy Core (no ORM, no raw SQL) on Postgres at Supabase, through `DATABASE_URL`. The tests run the same code on SQLite, with a database of their own, where `PRAGMA foreign_keys = ON` runs on every connection (Decision 12).
+- Accountable's tables live in a Postgres schema of their own, `accountable`, which Supabase's Data API doesn't expose, and Supabase's public roles have no rights on it (X12). As a second lock, every table has row-level security on with no policies, which shuts out everyone but the tables' owner, the role the app connects as. A migration that adds a table turns it on there too. SQLite has no schemas, so there the tables have plain names.
 - Each request runs in one transaction, which is committed before its reply is sent, so a read straight after a write always sees the change (G2).
-- Tables are created on startup if missing, and the sample data is loaded if the database is new (S5).
+- Migrations run when the app starts, before it accepts requests, and bring an older database up to date without losing data. If one fails, it's undone and the app doesn't start. When they create the tables for the first time, the sample data is loaded too (S5).
+- In the built app, FastAPI serves the frontend as well as the API. Any address outside `/api` and `/assets` that isn't a file gives the app's page, so a link to `/deals/12` works.
 - All business rules (R1–R8, D1–D3) live in the backend, so the API can't be used to break them.
 
 #### Schema
 
 ```
-organizations  id, name*, website, industry, notes, created_at, updated_at
+people         id* (the person's Supabase user id), email*
+organizations  id, name*, website, industry, notes, AUTHORSHIP
 contacts       id, name*, email, phone, job_title,
                organization_id → organizations ON DELETE CASCADE (nullable),
-               status* (lead|qualified|customer), created_at, updated_at
+               status* (lead|qualified|customer), AUTHORSHIP
 deals          id, name*, organization_id* → organizations ON DELETE CASCADE,
                contact_id → contacts ON DELETE SET NULL (nullable),
                stage* (new|qualified|proposal|negotiation|won|lost),
                value* (integer dollars, ≥ 0), probability* (0–100),
                probability_manual* (bool), close_date (date),
-               position* (float, order within the stage column),
-               created_at, updated_at
+               position* (float, order within the stage column), AUTHORSHIP
 activities     id, type* (note|call|email|stage_change),
                contact_id → contacts ON DELETE CASCADE (nullable),
                deal_id → deals ON DELETE CASCADE (nullable),
                CHECK exactly one of contact_id, deal_id,
                description*, occurred_at*, follow_up_date (date),
-               done* (bool, default false), from_stage, to_stage, created_at
+               done* (bool, default false), from_stage, to_stage, AUTHORSHIP
+
+AUTHORSHIP     created_at*, created_by → people, updated_at*, updated_by → people
 ```
 
-Indexes go on every foreign key, on `deals(stage, position)` and on `activities(follow_up_date, done)`.
+`people` holds everyone who has added or changed a record. A row is added or its email brought up to date when they save something, and it's never deleted, so names outlast accounts (W6). An empty `created_by` means sample data (Decision 20).
+
+Indexes go on every foreign key between records, on `deals(stage, position)` and on `activities(follow_up_date, done)`.
 
 #### API
 
-All under `/api`, JSON in and out.
+All under `/api`, JSON in and out. Every route needs a valid token (X13) except `GET /health`.
 
 | Method and path | Purpose |
 |---|---|
@@ -400,18 +486,46 @@ All under `/api`, JSON in and out.
 | `POST /activities`, `PATCH/DELETE /activities/{id}` | Log, edit or delete. `stage_change` is refused |
 | `GET /dashboard` | Key figures, 12-month series, funnel, follow-ups and recent activity in one reply |
 | `GET /stages` | Stages in order with their usual probabilities |
+| `GET /search?q=` | Up to 5 organizations, contacts and deals whose names match (F1–F4) |
+| `GET /me` | The signed-in person's name, initials and email address |
+| `GET /health` | Says the app is up. No sign-in needed |
 
-- Errors come back as `{"detail": "..."}` with 404 or 422 status and wording fit to show to the user.
+- Records and activities come back with `created_by` and `updated_by`, each a name, or nothing if there's no person. Neither can be set by a request.
+- Errors come back as `{"detail": "..."}` with 401, 404 or 422 status and wording fit to show to the user.
 - Positions are floats. A move goes halfway between its neighbours, and the column is renumbered if the gap gets too small.
-- "Today" and month boundaries come from the computer's local date, which the frontend sends as `?today=YYYY-MM-DD` to the dashboard so browser and server agree. Tests can pin the date the same way.
+- "Today" and month boundaries come from the browser's local date, which the frontend sends as `?today=YYYY-MM-DD` with every request. The server's own date can't be used, because Render's clock runs on UTC. Tests can pin the date the same way.
+
+### Settings
+
+The app needs three settings. On a person's own computer they live in `.env`, which git ignores, and on Render they're entered in its dashboard. A value set in the environment wins over one in `.env`.
+
+| Setting | What it is | Who uses it |
+|---|---|---|
+| `DATABASE_URL` | The Postgres address, including its password. Secret | Backend only |
+| `SUPABASE_URL` | The Supabase project's address | Backend, and the frontend for signing in |
+| `SUPABASE_PUBLISHABLE_KEY` | The key that lets a browser use Supabase Auth. Not a secret | Frontend |
+
+If a setting is missing, `npm run dev`, `npm run build` and `npm start` stop with a message naming it. They never fall back to a local database or to running without sign-in.
 
 ### Commands
 
-As in `docs/TECH_STACK.md`: `npm run dev` (backend and frontend together, using `concurrently`), `npm test` and `npm run seed`. `docs/STATUS.md` explains how to install and run the app.
+As in `docs/TECH_STACK.md`: `npm run dev` (backend and frontend together, using `concurrently`), `npm test` and `npm run seed`. `npm run build` builds the frontend and `npm start` runs the built app as one service, the way Render does, at http://127.0.0.1:8765. `npm run dev:offline` runs the app for `ui-check` and other checks by hand, with the stand-in sign-in and a sample SQLite database, so it needs no account and never touches the team's data. `docs/STATUS.md` explains how to install and run the app.
+
+### Deployment
+
+- The app runs on Render's free plan as one web service, described by `render.yaml`. It builds the frontend, installs the backend and starts it with `npm start`.
+- `render.yaml` names the three settings without their values, which are entered in Render.
+- Render sends people to HTTPS, and checks `GET /api/health` to know the app is up.
+- `DATABASE_URL` uses Supabase's session pooler, because Render can't reach the direct address, which needs IPv6.
+- The Supabase project has sign-ups turned off (A3) and signs its tokens with asymmetric keys (X13).
 
 ## Testing
 
-- **Backend (pytest)**: every rule R1–R8 and D1–D5 is tested, plus create, read, update and delete for each record, timeline contents and order, the move endpoint and renumbering, dashboard figures checked against hand-counted fixtures, and the seed meeting S1–S4. Each test uses its own temporary database.
-- **Frontend (Vitest)**: money and date formatting, late and overdue logic, table search and sort, form validation, pipeline totals after an optimistic move, and reading, saving and applying the mode.
-- **End to end (Playwright with installed Chrome)**: these cover adding, searching, sorting, editing and deleting each record; status filtering; dragging between and within columns and checking it survives a reload; adding a deal in a column; logging an activity and marking a follow-up done; the dashboard updating after a deal is won; the trend chart switching between its two views; the pipeline filter; the dark mode toggle switching the mode and being remembered after a reload; local security; the keyboard; the 1024px layout; and performance with about 1,000 records of each kind. Each test fails if anything is written to the browser console's error log, and runs an axe accessibility check on each page it opens. The dashboard and pipeline are also checked with axe in dark mode. The e2e tests start the app on their own ports against a fresh seeded test database.
+No test contacts Supabase, and results are the same with or without real settings on the computer: the tests set their own values, which win. CI needs no secrets. Tests sign in through a small stand-in for Supabase Auth that runs on this computer, with made-up people and its own signing key. The app checks its tokens with the same code it uses for real ones. The stand-in is test code and isn't deployed (X15).
+
+- **Backend (pytest)**: every rule R1–R8 and D1–D5 is tested, plus create, read, update and delete for each record, timeline contents and order, the move endpoint and renumbering, dashboard figures checked against hand-counted fixtures, the seed meeting S1–S5 and refusing a Postgres database without its flag, every route refusing a missing or bad token (each way in X13), who added and changed each record, names from email addresses, search (F1–F3), and migrations on both a new and an older database. Each test uses its own temporary SQLite database.
+- **Frontend (Vitest)**: money and date formatting, late and overdue logic, table search and sort, form validation, pipeline totals after an optimistic move, reading, saving and applying the theme, including System, the user menu, and the sign-in form's errors.
+- **Speed**: every unit test, in pytest and Vitest, runs in under a second on the development computer, because CI's machine is much slower.
+- **Postgres**: the automated tests cover SQLite only. Before a change to the database code or the deployment is called done, the built app is run with `npm start`, signed in against Supabase, and used to add, change, find and delete a record.
+- **End to end (Playwright with installed Chrome)**: these cover adding, searching, sorting, editing and deleting each record; status filtering; dragging between and within columns and checking it survives a reload; adding a deal in a column; logging an activity and marking a follow-up done; the dashboard updating after a deal is won; the trend chart switching between its two views; the pipeline filter; signing in and out, the sign-in screen showing at every address when signed out, and returning to the page asked for; two people's names showing on what each added; searching from the top bar; the theme menu, its choice being remembered after a reload, and System following the device; security; the keyboard; the 1024px layout; and performance with about 1,000 records of each kind. Each test fails if anything is written to the browser console's error log, and runs an axe accessibility check on each page it opens. The dashboard, the pipeline and the sign-in screen are also checked with axe in dark mode. The e2e tests start the built app on their own ports against a fresh seeded SQLite database.
 - **By hand**: before a change that touches the UI is called done, someone uses the affected sections and actions in a real browser the way a salesperson would, checks each screen against this design and the brand in both modes, and confirms the console is clean. Passing tests is necessary, but it isn't enough.

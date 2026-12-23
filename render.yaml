@@ -1,0 +1,30 @@
+# Runs Accountable on Render as one web service. docs/STATUS.md says how to set it up.
+services:
+  - type: web
+    name: accountable
+    runtime: python # Render's Python machines have Node too, and add uv when they find uv.lock
+    plan: free
+    region: virginia # next to the Supabase project, in us-east-1
+    branch: main
+    autoDeployTrigger: checksPass
+    # Vite is a development dependency, and building the frontend needs it. Install scripts are only
+    # for the git hooks, which don't belong here.
+    buildCommand: npm ci --include=dev --ignore-scripts && npm run build && uv sync --locked --no-dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      # Entered in Render's dashboard, never here.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # Listening beyond this computer is refused unless it's asked for (X1).
+      - key: ACCOUNTABLE_HOST
+        value: 0.0.0.0
+      - key: ACCOUNTABLE_ALLOW_REMOTE
+        value: "1"
+      # The Python version is in .python-version.
+      - key: NODE_VERSION
+        value: 24.24.0

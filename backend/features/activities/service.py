@@ -9,6 +9,7 @@ from backend.core.errors import Invalid, NotFound
 from backend.core.schema import activities, contacts, deals, organizations
 from backend.features.activities.models import ActivityCreate, ActivityUpdate
 from backend.features.common import require_not_null, row_dict
+from backend.features.people.service import author_emails
 
 _contact_org = organizations.alias("contact_org")
 _deal_org = organizations.alias("deal_org")
@@ -17,6 +18,7 @@ _deal_org = organizations.alias("deal_org")
 def activity_select() -> Select[Any]:
     return select(
         activities,
+        *author_emails(activities),
         contacts.c.name.label("contact_name"),
         _contact_org.c.name.label("contact_organization_name"),
         deals.c.name.label("deal_name"),
@@ -76,7 +78,7 @@ def _editable(conn: Connection, activity_id: int) -> None:
         raise Invalid("Stage changes are recorded by the app and can't be edited or deleted.")
 
 
-def create_activity(conn: Connection, body: ActivityCreate) -> dict[str, Any]:
+def create_activity(conn: Connection, body: ActivityCreate, author: str) -> dict[str, Any]:
     if (body.contact_id is None) == (body.deal_id is None):
         raise Invalid("Log the activity on either a contact or a deal.")
     if body.contact_id is not None:
@@ -86,19 +88,28 @@ def create_activity(conn: Connection, body: ActivityCreate) -> dict[str, Any]:
         raise Invalid("That deal doesn't exist. It may have been deleted.", field="deal_id")
     values = body.model_dump()
     values["occurred_at"] = to_utc_naive(body.occurred_at)
-    result = conn.execute(insert(activities).values(**values, created_at=utc_now()))
+    now = utc_now()
+    result = conn.execute(
+        insert(activities).values(
+            **values, created_at=now, created_by=author, updated_at=now, updated_by=author
+        )
+    )
     assert result.inserted_primary_key is not None
     return get_activity(conn, result.inserted_primary_key[0])
 
 
-def update_activity(conn: Connection, activity_id: int, body: ActivityUpdate) -> dict[str, Any]:
+def update_activity(conn: Connection, activity_id: int, body: ActivityUpdate, author: str) -> dict[str, Any]:
     _editable(conn, activity_id)
     data = body.model_dump(exclude_unset=True)
     require_not_null(data, "type", "description", "occurred_at", "done")
     if data.get("occurred_at") is not None:
         data["occurred_at"] = to_utc_naive(data["occurred_at"])
     if data:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**data))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**data, updated_at=utc_now(), updated_by=author)
+        )
     return get_activity(conn, activity_id)
 
 
