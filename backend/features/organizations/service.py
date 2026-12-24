@@ -64,12 +64,18 @@ def create_organization(conn: Connection, body: OrganizationCreate, author: str)
     return get_summary(conn, new_id[0])
 
 
+def plan_update(body: OrganizationUpdate) -> dict[str, Any]:
+    """The values an edit would set, without saving them."""
+    data = body.model_dump(exclude_unset=True)
+    require_not_null(data, "name")
+    return data
+
+
 def update_organization(
     conn: Connection, org_id: int, body: OrganizationUpdate, author: str
 ) -> dict[str, Any]:
     get_summary(conn, org_id)
-    data = body.model_dump(exclude_unset=True)
-    require_not_null(data, "name")
+    data = plan_update(body)
     if data:
         conn.execute(
             update(organizations)

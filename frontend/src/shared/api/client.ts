@@ -24,12 +24,18 @@ type Method = "GET" | "POST" | "PATCH" | "DELETE";
  * browser and the server agree on what today is. Bodies are always JSON (spec X3).
  * A 401 means the session is over, so it leads to the sign-in screen (A4).
  */
-export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const separator = path.includes("?") ? "&" : "?";
   const url = `/api${path}${separator}today=${todayIso()}`;
   const token = await tokenOrProblem();
   const init: RequestInit = {
     method,
+    signal,
     headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   };
   if (body !== undefined) {
@@ -75,7 +81,7 @@ function errorFromReply(status: number, data: unknown): ApiError {
 
 export const api = {
   get: <T>(path: string) => request<T>("GET", path),
-  post: <T>(path: string, body: unknown) => request<T>("POST", path, body),
+  post: <T>(path: string, body: unknown, signal?: AbortSignal) => request<T>("POST", path, body, signal),
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
   delete: (path: string) => request<void>("DELETE", path),
 };

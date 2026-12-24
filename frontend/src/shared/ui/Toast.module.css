@@ -13,6 +13,11 @@
   z-index: 100;
   outline: none;
 }
+/* Beside the assistant, so they never cover its box. */
+:global(body:has([data-assistant-panel])) .viewport {
+  right: 448px;
+  max-width: calc(100vw - 472px);
+}
 .toast {
   background: var(--inverse);
   color: var(--inverse-ink);

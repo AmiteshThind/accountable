@@ -20,6 +20,9 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # Optional: without it, only the assistant is off.
+      - key: OPENROUTER_API_KEY
+        sync: false
       # Listening beyond this computer is refused unless it's asked for (X1).
       - key: ACCOUNTABLE_HOST
         value: 0.0.0.0

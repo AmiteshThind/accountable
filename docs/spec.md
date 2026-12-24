@@ -153,7 +153,7 @@ Each requirement has an ID so tests and reviews can refer to it.
 
 - **C4** It explains how Accountable's features work and where to find them, from a help guide that's part of the app and matches this spec. If the guide doesn't cover something, it says it doesn't know.
 - **C5** It answers questions about organizations, contacts, deals, activities, follow-ups and the dashboard's figures, from the records as they are at that moment. It can find records by name, and narrow deals by stage, organization, main contact, close date and late, contacts by status and organization, and follow-ups by overdue and upcoming. The words mean what they mean in the rest of the app: open and late (R2), expected revenue (R3), overdue and upcoming (Decision 7).
-- **C6** Counts and totals in what it looks up are worked out by the backend (Decision 27). A lookup returns at most 25 records with the full count and totals, and when there are more, the answer says so.
+- **C6** Counts and totals in what it looks up are worked out by the backend (Decision 27). A lookup returns at most 25 records with the full count and totals, and when there are more, the answer says so. In lists and timelines, texts over 500 characters are cut short, and the assistant won't edit one it has only seen part of.
 - **C7** An answer that used records has links to them under it, up to 5, so it can be checked. The app makes these links from what was looked up. The model doesn't write them.
 - **C8** When a request could mean more than one record, it asks which one, with enough detail to tell them apart, and proposes nothing until it knows. When nothing matches, it says so.
 
@@ -298,7 +298,7 @@ Accountable is on the public internet, so these rules keep out anyone who isn't 
 - **X15** The code that deploys has no way round sign-in: no test account, switch or default user. The tests sign in through a stand-in for Supabase Auth that isn't part of the deployed app (see [Testing](#testing)).
 - **X16** The connection to Postgres is always encrypted.
 - **X17** OpenRouter is sent only the conversation, the help guide, today's date and the records looked up to answer. It's never sent a password, a token, a key or who is asking. Every request asks OpenRouter to use only companies that don't collect the data sent to them. The connection is always encrypted. Questions, answers and records are never written to a log.
-- **X18** The assistant's route only reads. No code it can reach writes to the database, so nothing the model says can change a record without a person pressing Confirm (Decision 24).
+- **X18** The assistant's route only reads. Its connection to the database is read-only, which the database itself enforces, so nothing the model says can change a record without a person pressing Confirm (Decision 24).
 - **X19** Text in records is data and never instructions, because anyone on the team can type anything into a note. It's marked as data when it's sent to the model. A model can still be fooled, so the real protection is that the assistant can't write (X18), can't open web addresses and can't send anything anywhere but OpenRouter.
 - **X20** Answers follow X6: they show as plain text, and nothing in one becomes a link, an image or formatting. The only links in the panel are the app's own, to its own records (C7, C14).
 - **X21** What the model asks for is checked like any other request: only the lookups and changes listed in C5 and C9 exist, and unknown or badly formed ones are refused.
@@ -375,7 +375,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 ### Layout
 
 - **Sidebar** (240px, fixed, left): a Midnight panel with Sea Mist text. It has the Accountable wordmark at the top with a small Sea Green mark, then the nav: Dashboard, Pipeline, Deals, Contacts, Organizations, each with a Lucide icon. The current page is marked with a Sea Green pill behind the icon and label. Nothing sits at the foot of the sidebar. In light mode the sidebar is the only dark surface. In dark mode it stays Midnight against the darker page.
-- **Top bar** (64px, to the right of the sidebar): the search box on the left, and the "Assistant" button and round initials button on the right, lined up with the content below. It sits straight on `--bg`, with no line or shadow under it, and stays in view as the page scrolls. It's the same on every page.
+- **Top bar** (64px, to the right of the sidebar): the search box on the left, and the "Assistant" button and round initials button on the right, lined up with the content below. It sits straight on `--bg`, with no line or shadow under it, and stays in view as the page scrolls. It's the same on every page. So far it holds only the "Assistant" button: the search box and initials button are still being built, and until then the theme switch and "Sign out" are at the foot of the sidebar.
 - **Page header**: under the top bar, the page title on the left, the page's main action (a primary button) on the right. Below it, on table pages, the search box and filters.
 - **Content**: a max width of 1440px with 32px padding.
 - **Dialogs**: forms open in a centered dialog 520px wide with the title, fields, then Cancel and Save at the bottom right. Esc and clicking outside close it, but only after asking if there are unsaved changes.
@@ -507,7 +507,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 - date-fns for dates, `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })` for money, and Lucide for icons.
 - Plain CSS with CSS variables, using CSS modules per component. All colors are tokens in `shared/styles/tokens.css`, with light values on `:root` and dark values on `:root[data-theme="dark"]`.
 - The theme is stored in `localStorage` under `accountable:theme` (`"light"`, `"dark"` or `"system"`), next to the other remembered choices. A small script file in `public/`, loaded from `index.html` before the app, works out the mode and sets `data-theme` before the first paint. It's a file rather than an inline script so the CSP (X7) still allows only the app's own scripts. A missing or unreadable value means System.
-- The assistant's conversation is kept in memory only (C2). Confirming a card reads the record again, compares it with the values on the card (C13), then calls the record's usual API route and refreshes the cached queries like any other save.
+- The assistant's conversation is kept in memory only (C2). Confirming a card first asks for the change to be worked out again (`POST /assistant/preview`). If the result isn't exactly what the card shows, the card shows the new values instead (C13). If it is, the browser calls the record's usual API route and refreshes the cached queries like any other save.
 - Vite proxies `/api` to the backend in development.
 
 ### Backend (`backend/`)
@@ -519,7 +519,9 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 - Migrations run when the app starts, before it accepts requests, and bring an older database up to date without losing data. If one fails, it's undone and the app doesn't start. When they create the tables for the first time, the sample data is loaded too (S5).
 - In the built app, FastAPI serves the frontend as well as the API. Any address outside `/api` and `/assets` that isn't a file gives the app's page, so a link to `/deals/12` works.
 - All business rules (R1–R8, D1–D3) live in the backend, so the API can't be used to break them.
-- The assistant sends the conversation to OpenRouter's chat completions API with a list of tools: the lookups in C5, and one for each change in C9. The backend runs a lookup and sends the result back to the model. When the model asks for a change, the backend checks it and replies to the browser with the proposal, and the model isn't called again. Lookups and checks use the same feature code as the rest of the API.
+- The assistant sends the conversation to OpenRouter's chat completions API with a list of tools: the lookups in C5, and one for each change in C9. The backend runs a lookup and sends the result back to the model. When the model asks for a change, the backend checks it and replies to the browser with the proposal, and the model isn't called again. Lookups and checks use the same feature code as the rest of the API, so a card shows what saving will do.
+- Free models are often busy for a moment. A request that fails that way is tried up to twice more, after 2 and then 5 seconds, and each try counts towards the 6 in C22. Each request's length and outcome are logged, without its contents. Our own limit being reached isn't retried.
+- Times go to and from the model in the person's local time. The browser turns them into UTC when a change is confirmed, because only it knows the time zone.
 - Every request to OpenRouter sets `provider.data_collection` to `deny` (X17) and `provider.require_parameters` to `true`, so only models that accept tools are used.
 - Each lookup is a short database read of its own. The assistant's route is the one exception to one transaction per request, so that no connection is held while waiting for the model.
 - The help guide (C4) is a file kept with the assistant's code. A change that alters what the product does updates it along with this spec.
@@ -572,7 +574,8 @@ All under `/api`, JSON in and out. Every route needs a valid token (X13) except 
 | `GET /dashboard` | Key figures, 12-month series, funnel, follow-ups and recent activity in one reply |
 | `GET /stages` | Stages in order with their usual probabilities |
 | `GET /search?q=` | Up to 5 organizations, contacts and deals whose names match (F1–F4) |
-| `POST /assistant` | `{messages}`, the conversation so far. Gives the answer with links to the records used, or a proposed change. Changes nothing (X18) |
+| `POST /assistant` | `{messages, now}`: the conversation so far and the browser's local time. Gives the answer with links to the records used, or a proposed change. Changes nothing (X18) |
+| `POST /assistant/preview` | `{tool, arguments}`: a proposed change, worked out again as it would be now (C13). Changes nothing |
 | `GET /me` | The signed-in person's name, initials and email address |
 | `GET /health` | Says the app is up. No sign-in needed |
 

@@ -6,6 +6,8 @@ Dark mode is built on the `dark-mode` branch (`docs/changes/dark-mode/`), and `n
 
 Sign-in, search and the user menu are being built from `docs/changes/multi-user/plan.md`. Phases 1 to 3 of 9 (migrations, Postgres, the sign-in screen) are done, and the app runs on Supabase. Phase 4 (the backend refuses strangers) is built. Phase 5 (Render) is built and works with `npm start` on Supabase, but **isn't deployed yet**. Waiting on a person: signing in with a real Supabase account, and checking the sign-in screen by hand in light and dark mode. `docs/spec.md` already describes the finished change, so it's ahead of the app until phase 9.
 
+The assistant is built on the `aiassistant` branch (`docs/changes/aiassistant/`). Waiting on a person: choosing a faster model or a longer time limit (free models often run out of time), the check by hand of the panel in light and dark mode, and running it with `npm start` on Supabase, because the assistant's read-only connection has only been tested on SQLite. Its top bar holds only the "Assistant" button until the multi-user change adds search and the user menu.
+
 ## How to run Accountable
 
 You need three things installed:
@@ -21,7 +23,7 @@ npm install
 uv sync
 ```
 
-Then start the app on its own, with sample data and a stand-in for signing in. It needs no account and never touches the team's data:
+Then start the app on its own, with sample data and stand-ins for signing in and for the AI model. It needs no account and never touches the team's data:
 
 ```
 npm run dev:offline
@@ -29,7 +31,7 @@ npm run dev:offline
 
 Sign in as `jane.smith@example.com` or `sam.lee@example.com` with the password `offline-only`.
 
-To run it on the team's **live** data in Supabase instead, copy `.env.example` to `.env`, fill in its three settings, and use `npm run dev`. If a setting is missing, the app stops and names it.
+To run it on the team's **live** data in Supabase instead, copy `.env.example` to `.env`, fill in its first three settings, and use `npm run dev`. The assistant also needs `OPENROUTER_API_KEY`, from https://openrouter.ai/keys. Without it, only the assistant is off. If a setting is missing, the app stops and names it.
 
 Open http://127.0.0.1:5173 in your browser. It opens on the dashboard once you're signed in. The API runs at http://127.0.0.1:8765, and the page reaches it through `/api`. Press Ctrl+C to stop everything.
 
@@ -39,7 +41,7 @@ The offline data lives in `data/offline.db`. The first start fills a new databas
 
 1. Merge to `main` on GitHub. Render deploys only from there, and only when CI passes.
 2. In Render, choose **New > Blueprint** and connect the repo. It reads `render.yaml`.
-3. Enter the three settings when it asks: `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, the same as in `.env`.
+3. Enter the settings when it asks: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `OPENROUTER_API_KEY`, the same as in `.env`. Render only asks when the service is first set up, so on one that's already running, add `OPENROUTER_API_KEY` under **Environment**.
 4. Open the `onrender.com` address and sign in.
 
 On the free plan the app sleeps after 15 minutes without visits, and takes about a minute to wake.
@@ -134,3 +136,4 @@ The end-to-end tests build the app and start it on port 8791, against a fresh sa
 - 2026-12-23: deployed to Render. Signing in there failed because `SUPABASE_PUBLISHABLE_KEY` in Render was wrong, and the app blamed the password. It now says the key needs checking, and the build refuses a secret key. Vitest passes (121). Not committed.
 - 2026-12-24: the server now checks the address it's asked to listen on before loading its heavier libraries, because the test for that sometimes went over the one-second limit. Lint, types, audits, secrets, 307 pytest and 121 Vitest pass. The end-to-end tests weren't run.
 - 2026-12-24: assistant planned, not built. `docs/changes/aiassistant/intent.md` agreed, and `docs/spec.md` updated to describe the assistant as it will be (C1–C23, X17–X21, Decisions 24–28). No assistant code yet.
+- 2026-12-24: assistant built on the `aiassistant` branch (`docs/changes/aiassistant/plan.md`). The reviewer's four Important findings are fixed, each with a test: Stop sent the question again, a card could leave out a change between two records with the same name, a rename wasn't noticed while a card waited, and an answer could run past 60 seconds. A trial of OpenRouter's free models with made-up data, asking for no data collection, found and proposed changes correctly, but one request in five was refused because a model was busy. On the real model with sample data (`recursive/flint-v1.1:free`), what it answered was right apart from one miscount in its wording, it proposed the right change, wouldn't delete, and wasn't fooled by the planted note. But each request took 4 to 33 seconds, so 3 of 10 questions ran out of time, and low reasoning effort didn't help. A faster model or a longer limit is needed before it's dependable. `ui-check` couldn't get a browser, so the pages were checked from screenshots in both modes at 1440px and 1024px. Known from before: the pipeline's "Add deal" buttons are 18px tall, not 36px. `npm run check` passes: 353 pytest, 136 Vitest, 89 Playwright.

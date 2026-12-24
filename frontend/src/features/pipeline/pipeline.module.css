@@ -35,7 +35,7 @@
   gap: 10px;
   flex: 1 1 0;
   min-width: 230px;
-  max-height: calc(100vh - 290px);
+  max-height: calc(100vh - 330px);
   min-height: 240px;
   transition: box-shadow 120ms ease;
 }

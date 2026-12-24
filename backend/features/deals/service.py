@@ -54,7 +54,7 @@ def get_row(conn: Connection, deal_id: int, today: date) -> dict[str, Any]:
     return _with_figures(row_dict(row), today)
 
 
-def _raw(conn: Connection, deal_id: int) -> Any:
+def raw_row(conn: Connection, deal_id: int) -> Any:
     row = conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().first()
     if row is None:
         raise NotFound("deal")
@@ -103,24 +103,32 @@ def list_deals(conn: Connection, today: date) -> list[dict[str, Any]]:
     return deal_rows(conn, today)
 
 
-def create_deal(conn: Connection, body: DealCreate, today: date, author: str) -> dict[str, Any]:
+def plan_create(conn: Connection, body: DealCreate, today: date) -> dict[str, Any]:
+    """The values a new deal gets, without saving it."""
     _check_organization(conn, body.organization_id)
     _check_contact(conn, body.contact_id, body.organization_id)
     manual = body.probability is not None
     close_date = body.close_date
     if close_date is None and is_closed(body.stage):
         close_date = today
+    return {
+        "name": body.name,
+        "organization_id": body.organization_id,
+        "contact_id": body.contact_id,
+        "stage": body.stage,
+        "value": body.value,
+        "probability": body.probability if manual else default_probability(body.stage),
+        "probability_manual": manual,
+        "close_date": close_date,
+    }
+
+
+def create_deal(conn: Connection, body: DealCreate, today: date, author: str) -> dict[str, Any]:
+    values = plan_create(conn, body, today)
     now = utc_now()
     result = conn.execute(
         insert(deals).values(
-            name=body.name,
-            organization_id=body.organization_id,
-            contact_id=body.contact_id,
-            stage=body.stage,
-            value=body.value,
-            probability=body.probability if manual else default_probability(body.stage),
-            probability_manual=manual,
-            close_date=close_date,
+            **values,
             position=top_position(conn, body.stage),  # B5: new cards go to the top
             created_at=now,
             created_by=author,
@@ -132,8 +140,8 @@ def create_deal(conn: Connection, body: DealCreate, today: date, author: str) ->
     return get_row(conn, result.inserted_primary_key[0], today)
 
 
-def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, author: str) -> dict[str, Any]:
-    current = _raw(conn, deal_id)
+def plan_update(conn: Connection, current: Any, body: DealUpdate, today: date) -> dict[str, Any]:
+    """The values an edit would set, including what follows from it, without saving them."""
     data = body.model_dump(exclude_unset=True)
     require_not_null(data, "name", "organization_id", "stage", "value")
     values: dict[str, Any] = {}
@@ -159,9 +167,7 @@ def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, a
             probability=change.probability,
             probability_manual=change.probability_manual,
             close_date=change.close_date,
-            position=top_position(conn, new_stage),
         )
-        record_stage_change(conn, deal_id, current["stage"], new_stage, author)
 
     for field in ("name", "organization_id", "contact_id", "stage", "value", "close_date"):
         if field in data:
@@ -175,6 +181,16 @@ def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, a
         else:
             values["probability"] = data["probability"]
             values["probability_manual"] = True
+    return values
+
+
+def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, author: str) -> dict[str, Any]:
+    current = raw_row(conn, deal_id)
+    values = plan_update(conn, current, body, today)
+    new_stage = values.get("stage", current["stage"])
+    if new_stage != current["stage"]:
+        values["position"] = top_position(conn, new_stage)
+        record_stage_change(conn, deal_id, current["stage"], new_stage, author)
     if values:
         conn.execute(
             update(deals)
@@ -197,7 +213,7 @@ def _neighbour_position(conn: Connection, neighbour_id: int | None, deal_id: int
 
 def move_deal(conn: Connection, deal_id: int, body: DealMove, today: date, author: str) -> dict[str, Any]:
     """B2: sets the stage (with R1, R4 and R5) and a position between the given neighbours."""
-    current = _raw(conn, deal_id)
+    current = raw_row(conn, deal_id)
     above = _neighbour_position(conn, body.before_id, deal_id, body.stage)
     below = _neighbour_position(conn, body.after_id, deal_id, body.stage)
     if above is not None and below is not None and above >= below:
@@ -226,12 +242,12 @@ def move_deal(conn: Connection, deal_id: int, body: DealMove, today: date, autho
 
 
 def delete_impact(conn: Connection, deal_id: int) -> dict[str, int]:
-    _raw(conn, deal_id)
+    raw_row(conn, deal_id)
     n = conn.execute(select(func.count(activities.c.id)).where(activities.c.deal_id == deal_id)).scalar_one()
     return {"activities": n}
 
 
 def delete_deal(conn: Connection, deal_id: int) -> None:
     """D3: its activities, including stage changes, go by cascade."""
-    _raw(conn, deal_id)
+    raw_row(conn, deal_id)
     conn.execute(delete(deals).where(deals.c.id == deal_id))

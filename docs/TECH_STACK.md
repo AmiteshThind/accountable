@@ -7,6 +7,8 @@ The frontend gets its data from the backend's JSON API. The backend keeps the da
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
+The assistant's AI model comes from OpenRouter, called from the backend with `httpx`. The tests and `npm run dev:offline` use a stand-in for it in `e2e/ai-stand-in/`.
+
 Supabase provides sign-in and the database. The app is deployed to Render as one service, described by `render.yaml`.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:

@@ -10,6 +10,7 @@ from backend.core.errors import install_error_handlers
 from backend.core.frontend import serve_frontend
 from backend.core.security import SecurityMiddleware
 from backend.features.activities.routes import router as activities_router
+from backend.features.assistant.routes import router as assistant_router
 from backend.features.contacts.routes import router as contacts_router
 from backend.features.dashboard.routes import router as dashboard_router
 from backend.features.deals.routes import router as deals_router
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None, seed_if_new: bool = True) -> Fa
         dashboard_router,
         stages_router,
         people_router,
+        assistant_router,
     ):
         app.include_router(router)
     if settings.frontend_dir:

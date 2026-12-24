@@ -13,6 +13,8 @@ ENV_FILE = REPO_ROOT / ".env"
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
 REQUIRED = ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_MODEL = "openrouter/free"
 
 
 class SettingsError(RuntimeError):
@@ -36,6 +38,10 @@ class Settings:
     public_host: str | None = None
     # The built frontend. Not set in development, where Vite serves the pages.
     frontend_dir: Path | None = None
+    # Without a key the assistant says it isn't set up, and everything else works (Decision 28).
+    openrouter_key: str | None = field(default=None, repr=False)
+    openrouter_model: str = OPENROUTER_MODEL
+    openrouter_url: str = OPENROUTER_URL
 
 
 def load_settings(environ: Mapping[str, str] = os.environ, env_file: Path = ENV_FILE) -> Settings:
@@ -52,13 +58,16 @@ def load_settings(environ: Mapping[str, str] = os.environ, env_file: Path = ENV_
     default_port = read("PORT", "10000") if public_host else "8765"
     return Settings(
         database_url=read("DATABASE_URL"),
-        supabase_url=_supabase_url(read("SUPABASE_URL")),
+        supabase_url=_secure_url("SUPABASE_URL", read("SUPABASE_URL")),
         host=read("ACCOUNTABLE_HOST", "127.0.0.1"),
         port=int(read("ACCOUNTABLE_API_PORT", default_port)),
         reload=read("ACCOUNTABLE_RELOAD") == "1",
         allow_remote=read("ACCOUNTABLE_ALLOW_REMOTE") == "1",
         public_host=public_host,
         frontend_dir=_frontend_dir(read("ACCOUNTABLE_FRONTEND")),
+        openrouter_key=read("OPENROUTER_API_KEY") or None,
+        openrouter_model=read("OPENROUTER_MODEL", OPENROUTER_MODEL),
+        openrouter_url=_secure_url("OPENROUTER_URL", read("OPENROUTER_URL", OPENROUTER_URL)),
     )
 
 
@@ -71,11 +80,11 @@ def _frontend_dir(value: str) -> Path | None:
     return built
 
 
-def _supabase_url(value: str) -> str:
+def _secure_url(name: str, value: str) -> str:
     parts = urlsplit(value)
-    # The keys that prove who someone is come from here, and plain HTTP could be tampered with.
+    # One address proves who people are and the other is sent records, so plain HTTP won't do.
     if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
-        raise SettingsError("SUPABASE_URL must start with https://.")
+        raise SettingsError(f"{name} must start with https://.")
     return value.rstrip("/")
 
 

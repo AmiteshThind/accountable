@@ -75,6 +75,11 @@ def _message(error: dict[str, Any]) -> tuple[str | None, str]:
     return field, f"{label} isn't valid."
 
 
+def validation_message(errors: list[Any]) -> str:
+    """Every problem in one line, for somewhere that has no form to show them on."""
+    return " ".join(dict.fromkeys(_message(error)[1] for error in errors))
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def _validation(_request: Request, exc: RequestValidationError) -> JSONResponse:
