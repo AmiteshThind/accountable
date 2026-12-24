@@ -15,11 +15,16 @@ Run this at Deploy, after the review fixes and before the merge.
 Mistakes seen in one change so far. If one happens again, step 3 applies.
 
 - A guard test that passes without checking anything when what it looks for is missing (dark-mode: `tokens.test.ts` finding the CSS blocks by their text).
-- A guard narrower than the rule it enforces (dark-mode: the colour check misses named colours and doesn't scan `index.html` or `public/`).
 - An end-to-end test tied to a library's own class names (dark-mode: Recharts selectors in `theme.spec.ts`).
 - A count in `docs/STATUS.md` that didn't match the test run (dark-mode: new Vitest tests).
 - An accessibility check that ran while colours were still mid-transition (dark-mode: fixed by checking after a reload).
+- A button that a unit test said worked and real Chrome didn't: Stop turned into Send mid-click (aiassistant). Buttons that swap places need their own `key` and an end-to-end test.
+- A limit chosen without measuring the real service (aiassistant: 60 seconds, when a free model takes up to 33 for one request).
+- A failure the log didn't explain (aiassistant: only refusals were logged, not running out of time).
+- A design that relied on a part of the spec that isn't built yet (aiassistant: the top bar).
+- `ui-check` couldn't run because another session had the Playwright MCP browser open (aiassistant). Adding `--isolated` to its arguments in `.mcp.json` would let both run. That's for the person to decide.
 
 ## Done so far
 
+- aiassistant: a guard narrower than its rule happened a second time (dark mode's colour check, then the change card, which missed renames and same-named records), so docs/REVIEW.md has a pass for it. The test that the server refuses a bad address sometimes failed for being slow, so the server now checks the address before loading its larger libraries.
 - dark-mode: two mistakes had happened twice. The spec drifted from the code (the MVP, then dark mode's token names), so a test now fails if `docs/spec.md` names a token `tokens.css` doesn't define. "Done" was claimed with the check by hand outstanding (the MVP's Windows check, dark mode's browser check), so AGENTS.md now says to hand that check to the person. The stop hook ran `check:quick` from the shell's current folder, so it now uses the project root.
