@@ -18,7 +18,9 @@ It has five sections:
 - **Deals**: the potential sales, each with its stage, value, close date and timeline.
 - **Pipeline**: the deals as cards on a board, one column per stage, moved by dragging (B1–B10).
 
-A bar across the top of every page holds a search box that finds any organization, contact or deal (F1–F7), and a menu under your initials for the theme and signing out (U1–U4).
+A bar across the top of every page holds a search box that finds any organization, contact or deal (F1–F7), a button that opens the assistant (C1–C23), and a menu under your initials for the theme and signing out (U1–U4).
+
+The **assistant** is a chat panel beside any page. Ask it in plain English how Accountable works or what's in the records, or ask it to make a change. It shows each change first and saves it only when you confirm.
 
 ### Users and systems
 
@@ -26,12 +28,13 @@ A bar across the top of every page holds a search box that finds any organizatio
 - Whoever runs Accountable for the team. They add and remove people in Supabase's dashboard and look after the deployment.
 - **Supabase** provides sign-in (Supabase Auth) and the database (Postgres).
 - **Render** hosts the app.
+- **OpenRouter** runs the AI model behind the assistant, and passes each request to one of the companies that host models. It's sent what people ask and the records needed to answer (X17).
 
 ### Constraints
 
 - The technology in `docs/TECH_STACK.md`.
 - Runs on Render's free plan as one web service. It also runs locally with one documented command on Mac, Linux and Windows.
-- Needs an internet connection, for Supabase. Fonts and every other asset are bundled with the app. The tests need no connection, apart from the dependency audits.
+- Needs an internet connection, for Supabase and the assistant. Fonts and every other asset are bundled with the app. The tests need no connection, apart from the dependency audits.
 - Every change is kept across a refresh and a restart. One documented command resets the data to the sample data, with a safeguard for the team's shared data (G3).
 - Stays quick and smooth with up to about 1,000 records of each kind.
 
@@ -42,7 +45,8 @@ A bar across the top of every page holds a search box that finds any organizatio
 - Moving data from a local SQLite file into Supabase.
 - Live updates while someone else is working. Other people's changes show the next time a page loads its data.
 - A layout for phones.
-- AI features; email, calendar or phone integrations.
+- AI features beyond the assistant; email, calendar or phone integrations.
+- An assistant that deletes records, changes several records from one request, acts without being asked, keeps conversations after a reload, or takes voice or files.
 - Currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Decisions
@@ -78,6 +82,14 @@ These were agreed for sign-in, search and the user menu on 2026-12-23.
 21. **Sample data loads once.** It's loaded when the tables are first created, and never because the tables happen to be empty. Render restarts the app often, and a team that has cleared out the sample data shouldn't get it back.
 22. **The database is reached only through the backend.** The publishable key is visible to anyone who opens the app, and Supabase can offer tables directly to anyone holding it. Accountable's tables are kept out of reach of that route (X12).
 23. **Last save wins.** If two people edit the same record at once, the later save is kept, with no warning. "Last changed by" shows whose it was.
+
+These were agreed for the assistant on 2026-12-24.
+
+24. **Confirming every change.** The assistant can misread a request and everyone shares the same data, so it saves nothing until the person confirms. The part that talks to the AI model can't write at all: it hands the browser a proposed change, and confirming sends that change through the same API as the app's own forms (X18).
+25. **No deleting.** Deleting an organization takes its contacts, deals and activities with it and can't be undone, so the assistant never deletes. It says where to do it by hand.
+26. **OpenRouter's free models.** They cost nothing, but the whole team shares a daily limit, the model behind them can change, and answers can be wrong. The model is a setting, so a better one needs no change to the code.
+27. **Totals come from the app.** AI models are unreliable at counting and adding up. Counts and sums are worked out by the backend and handed to the model (C6).
+28. **The assistant is optional.** Without an OpenRouter key, Accountable starts and works as usual, and only the assistant says it isn't set up.
 
 ## Requirements
 
@@ -128,6 +140,50 @@ Each requirement has an ID so tests and reviews can refer to it.
 - **U2** The theme is a choice of Light, Dark or System, with the current one marked. Choosing one applies it at once and leaves the menu open.
 - **U3** "Sign out" signs you out (A6) and shows the sign-in screen.
 - **U4** The menu works with the keyboard: Enter or Space opens it, the arrow keys move, and Esc closes it and returns to the button.
+
+### Assistant
+
+**The panel**
+
+- **C1** An "Assistant" button in the top bar opens and closes the panel on every page. The page beside it still works while it's open.
+- **C2** The conversation stays while you move between pages and when the panel is closed. It's gone after a reload, and signing out clears it (A6). It's never saved on the server. "New conversation" clears it.
+- **C3** A message can be up to 2,000 characters. One is answered at a time, and "Stop" gives up on the answer. Only the latest 20 messages of a conversation are sent to the model, so it can forget what came before them.
+
+**Answering**
+
+- **C4** It explains how Accountable's features work and where to find them, from a help guide that's part of the app and matches this spec. If the guide doesn't cover something, it says it doesn't know.
+- **C5** It answers questions about organizations, contacts, deals, activities, follow-ups and the dashboard's figures, from the records as they are at that moment. It can find records by name, and narrow deals by stage, organization, main contact, close date and late, contacts by status and organization, and follow-ups by overdue and upcoming. The words mean what they mean in the rest of the app: open and late (R2), expected revenue (R3), overdue and upcoming (Decision 7).
+- **C6** Counts and totals in what it looks up are worked out by the backend (Decision 27). A lookup returns at most 25 records with the full count and totals, and when there are more, the answer says so.
+- **C7** An answer that used records has links to them under it, up to 5, so it can be checked. The app makes these links from what was looked up. The model doesn't write them.
+- **C8** When a request could mean more than one record, it asks which one, with enough detail to tell them apart, and proposes nothing until it knows. When nothing matches, it says so.
+
+**Making changes**
+
+- **C9** It can:
+  - add or edit an organization, contact or deal
+  - move a deal to another stage
+  - log a note, call or email on a contact or deal, with an optional follow-up date
+  - edit an activity, and mark a follow-up done or not done
+- **C10** Every change is first shown on a card, with Confirm and Cancel. The card names the record and lists each field with its old and new value, including what follows from the change, such as the new probability (R1) and close date (R4) when a deal moves to Won. The app builds the card from the checked change, not from the model's own words.
+- **C11** Nothing is saved until Confirm is pressed. Typing "yes" doesn't confirm. Cancel, a new message, "New conversation" and signing out all drop the change, and nothing is saved.
+- **C12** A change is checked against the same rules as the app's forms before its card is shown. If something required is missing, the assistant asks for it. If a rule refuses the change, it says why.
+- **C13** If any value on the card has changed since the card was shown, Confirm saves nothing. The card says the record has changed and shows the current values, to confirm again. If the record has been deleted, it says so.
+- **C14** The card says a change is saved only once the server has saved it, and then links to the record. If saving fails, it gives the reason and Confirm can be tried again. The page underneath shows the change straight away.
+- **C15** A saved change is recorded as made by the person who confirmed it (W1).
+- **C16** It proposes one change to one record at a time. Asked to change several, it says it can only do one at a time, asks which to start with, and proposes nothing.
+
+**What it can't do**
+
+- **C17** Asked for something Accountable doesn't do, such as sending an email, it says Accountable can't do that, and mentions the nearest thing it can do if there is one.
+- **C18** Asked to delete something, it says it can't and tells the person where to do it.
+- **C19** Asked for something Accountable does but the assistant can't, such as reordering cards in a column, changing the theme or signing out, it says where to do it. Asked about anything unrelated to Accountable, it says it can only help with Accountable.
+- **C20** It never says it has made a change. Only the card reports what was saved (C14).
+
+**When it isn't working**
+
+- **C21** With no key, a refused key, a limit reached, no model available or a failed request, the panel says what's wrong ([Assistant](#assistant-1) has the wording), keeps the question so it can be sent again, and the rest of the app carries on working.
+- **C22** An answer takes at most 60 seconds and 6 requests to the model. After either, it stops and says it couldn't finish.
+- **C23** The panel always says that answers can be wrong, and that questions and records are sent to an outside AI service.
 
 ### Records
 
@@ -234,13 +290,18 @@ Accountable is on the public internet, so these rules keep out anyone who isn't 
   In development, the CSP adds only what Vite's hot reload needs.
 - **X8** Error replies give a plain message and never a stack trace, SQL or file path.
 - **X9** All SQL goes through SQLAlchemy Core with bound values. There's no raw SQL, and no SQL is built from text. The one statement SQLAlchemy lacks, turning on row-level security, is added through its own extension point and used only in migrations.
-- **X10** The browser talks only to the app and to Supabase Auth. The backend talks only to Supabase. Fonts and every other asset are bundled.
+- **X10** The browser talks only to the app and to Supabase Auth. The backend talks only to Supabase and OpenRouter. Fonts and every other asset are bundled.
 - **X11** `npm test` fails on high-severity issues from `npm audit` or `pip-audit`.
 - **X12** Supabase's Data API gives no access to Accountable's tables. Someone holding the publishable key, signed in or not, can't read or change a record except through the backend (Decision 22).
 - **X13** The backend checks the token on every request, using Supabase's public signing keys. It checks the signature, that the token came from this Supabase project and is for a signed-in user, and that it hasn't expired. Anything missing, malformed, expired, signed another way or signed by anyone else is refused with 401. If the keys can't be fetched, requests are refused with 503 and a message to try again, and nobody is signed out. Because the check doesn't ask Supabase about the person each time, someone removed in the dashboard keeps access until their current token expires, which is an hour at most on Supabase's usual setting.
-- **X14** The browser holds only the publishable key and the person's own session. The database address and its password stay in the backend, and never reach the built frontend, a reply or a log. Supabase's secret keys aren't used at all.
+- **X14** The browser holds only the publishable key and the person's own session. The database address, its password and the OpenRouter key stay in the backend, and never reach the built frontend, a reply or a log. Supabase's secret keys aren't used at all.
 - **X15** The code that deploys has no way round sign-in: no test account, switch or default user. The tests sign in through a stand-in for Supabase Auth that isn't part of the deployed app (see [Testing](#testing)).
 - **X16** The connection to Postgres is always encrypted.
+- **X17** OpenRouter is sent only the conversation, the help guide, today's date and the records looked up to answer. It's never sent a password, a token, a key or who is asking. Every request asks OpenRouter to use only companies that don't collect the data sent to them. The connection is always encrypted. Questions, answers and records are never written to a log.
+- **X18** The assistant's route only reads. No code it can reach writes to the database, so nothing the model says can change a record without a person pressing Confirm (Decision 24).
+- **X19** Text in records is data and never instructions, because anyone on the team can type anything into a note. It's marked as data when it's sent to the model. A model can still be fooled, so the real protection is that the assistant can't write (X18), can't open web addresses and can't send anything anywhere but OpenRouter.
+- **X20** Answers follow X6: they show as plain text, and nothing in one becomes a link, an image or formatting. The only links in the panel are the app's own, to its own records (C7, C14).
+- **X21** What the model asks for is checked like any other request: only the lookups and changes listed in C5 and C9 exist, and unknown or badly formed ones are refused.
 
 ## Design
 
@@ -314,7 +375,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 ### Layout
 
 - **Sidebar** (240px, fixed, left): a Midnight panel with Sea Mist text. It has the Accountable wordmark at the top with a small Sea Green mark, then the nav: Dashboard, Pipeline, Deals, Contacts, Organizations, each with a Lucide icon. The current page is marked with a Sea Green pill behind the icon and label. Nothing sits at the foot of the sidebar. In light mode the sidebar is the only dark surface. In dark mode it stays Midnight against the darker page.
-- **Top bar** (64px, to the right of the sidebar): the search box on the left and the round initials button on the right, lined up with the content below. It sits straight on `--bg`, with no line or shadow under it, and stays in view as the page scrolls. It's the same on every page.
+- **Top bar** (64px, to the right of the sidebar): the search box on the left, and the "Assistant" button and round initials button on the right, lined up with the content below. It sits straight on `--bg`, with no line or shadow under it, and stays in view as the page scrolls. It's the same on every page.
 - **Page header**: under the top bar, the page title on the left, the page's main action (a primary button) on the right. Below it, on table pages, the search box and filters.
 - **Content**: a max width of 1440px with 32px padding.
 - **Dialogs**: forms open in a centered dialog 520px wide with the title, fields, then Cancel and Save at the bottom right. Esc and clicking outside close it, but only after asking if there are unsaved changes.
@@ -342,6 +403,24 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 
 - The button is a 36px circle in `--primary` with Midnight initials in Instrument Sans at 13px/600. Its accessible name is "Your account, Jane Smith".
 - The menu is 260px wide, lined up with the button's right edge, on `--panel` with a 12px radius and `--shadow`. Your name (600) and email address (muted) are at the top, then a "Theme" label over three rows, Light, Dark and System, with sun, moon and monitor icons and a check mark on the current one. "Sign out" is last. Space separates the groups, with no lines.
+
+#### Assistant
+
+- **Button**: a secondary button in the top bar, to the left of the initials, with Lucide's message icon and "Assistant". At 1024px it shows only the icon and keeps its accessible name.
+- **Panel**: 400px wide, down the right side of the window from under the top bar to the bottom, on `--panel` with a 16px radius, `--shadow` and a 24px gap on the right and below. It sits over the page without dimming it. Dialogs open above it, and toasts move to its left while it's open.
+- **Header**: "Assistant" as a section title, with icon buttons for "New conversation" and "Close".
+- **Messages**: yours are on the right on `--bg` with a 12px radius. Answers are on the left, straight on the panel, in body type with their line breaks kept. Links to records sit under the answer, each with its section's sidebar icon.
+- **Empty**: "Ask about your deals, or how something works." in Instrument Serif italic, above three examples that fill in the box when chosen: "Which deals close this month?", "What makes a deal late?" and "Log a call with a contact".
+- **Waiting**: a small spinner and "Working on it", with "Stop" in place of "Send".
+- **Change card**: on `--raised` with a 12px radius and `--shadow`. The title says what will happen, such as "Move Acme renewal to Negotiation". Under it is each field with its old and new value, with numbers and dates in Mono, then Cancel (secondary) and Confirm (primary). Once settled, the buttons give way to "Saved" in `--primary-text` with a link to the record, or "Cancelled" in `--ink-muted`.
+- **Box**: at the foot, growing from one line to five, with "Ask a question or describe a change" and a "Send" button. Enter sends and Shift+Enter starts a new line. Under it, in 12px `--ink-muted`: "Answers can be wrong. Your questions and the records they need go to an outside AI service."
+- **Problems** show as a message in `--alert-text`:
+  - No key, or a refused key: "The assistant isn't set up. Tell the person who runs Accountable to check its OpenRouter key."
+  - Limit reached, or out of credit: "The assistant has reached its limit for now. Try again later."
+  - No suitable model: "No AI model is available right now. Try again later."
+  - No reply, or a failed one: "The assistant couldn't answer. Try again in a moment."
+  - Out of time or requests: "That took too long, so the assistant stopped. Try a simpler question."
+- **Keyboard and screen readers**: opening the panel puts focus in the box. Esc closes it and returns focus to the button. Focus isn't trapped, because the page still works. New answers, cards and problems are announced, and a new card doesn't take the focus, so Enter can't confirm it by accident.
 
 #### Dashboard
 
@@ -428,6 +507,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 - date-fns for dates, `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })` for money, and Lucide for icons.
 - Plain CSS with CSS variables, using CSS modules per component. All colors are tokens in `shared/styles/tokens.css`, with light values on `:root` and dark values on `:root[data-theme="dark"]`.
 - The theme is stored in `localStorage` under `accountable:theme` (`"light"`, `"dark"` or `"system"`), next to the other remembered choices. A small script file in `public/`, loaded from `index.html` before the app, works out the mode and sets `data-theme` before the first paint. It's a file rather than an inline script so the CSP (X7) still allows only the app's own scripts. A missing or unreadable value means System.
+- The assistant's conversation is kept in memory only (C2). Confirming a card reads the record again, compares it with the values on the card (C13), then calls the record's usual API route and refreshes the cached queries like any other save.
 - Vite proxies `/api` to the backend in development.
 
 ### Backend (`backend/`)
@@ -439,6 +519,10 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 - Migrations run when the app starts, before it accepts requests, and bring an older database up to date without losing data. If one fails, it's undone and the app doesn't start. When they create the tables for the first time, the sample data is loaded too (S5).
 - In the built app, FastAPI serves the frontend as well as the API. Any address outside `/api` and `/assets` that isn't a file gives the app's page, so a link to `/deals/12` works.
 - All business rules (R1–R8, D1–D3) live in the backend, so the API can't be used to break them.
+- The assistant sends the conversation to OpenRouter's chat completions API with a list of tools: the lookups in C5, and one for each change in C9. The backend runs a lookup and sends the result back to the model. When the model asks for a change, the backend checks it and replies to the browser with the proposal, and the model isn't called again. Lookups and checks use the same feature code as the rest of the API.
+- Every request to OpenRouter sets `provider.data_collection` to `deny` (X17) and `provider.require_parameters` to `true`, so only models that accept tools are used.
+- Each lookup is a short database read of its own. The assistant's route is the one exception to one transaction per request, so that no connection is held while waiting for the model.
+- The help guide (C4) is a file kept with the assistant's code. A change that alters what the product does updates it along with this spec.
 
 #### Schema
 
@@ -488,45 +572,52 @@ All under `/api`, JSON in and out. Every route needs a valid token (X13) except 
 | `GET /dashboard` | Key figures, 12-month series, funnel, follow-ups and recent activity in one reply |
 | `GET /stages` | Stages in order with their usual probabilities |
 | `GET /search?q=` | Up to 5 organizations, contacts and deals whose names match (F1–F4) |
+| `POST /assistant` | `{messages}`, the conversation so far. Gives the answer with links to the records used, or a proposed change. Changes nothing (X18) |
 | `GET /me` | The signed-in person's name, initials and email address |
 | `GET /health` | Says the app is up. No sign-in needed |
 
 - Records and activities come back with `created_by` and `updated_by`, each a name, or nothing if there's no person. Neither can be set by a request.
+- When OpenRouter refuses or fails, `POST /assistant` replies 503, with the wording in [Assistant](#assistant-1). It never passes on OpenRouter's own status, because a 401 would sign the person out (A4).
 - Errors come back as `{"detail": "..."}` with 401, 404 or 422 status and wording fit to show to the user.
 - Positions are floats. A move goes halfway between its neighbours, and the column is renumbered if the gap gets too small.
 - "Today" and month boundaries come from the browser's local date, which the frontend sends as `?today=YYYY-MM-DD` with every request. The server's own date can't be used, because Render's clock runs on UTC. Tests can pin the date the same way.
 
 ### Settings
 
-The app needs three settings. On a person's own computer they live in `.env`, which git ignores, and on Render they're entered in its dashboard. A value set in the environment wins over one in `.env`.
+The app needs three settings, and has three more for the assistant that can be left out. On a person's own computer they live in `.env`, which git ignores, and on Render they're entered in its dashboard. A value set in the environment wins over one in `.env`.
 
 | Setting | What it is | Who uses it |
 |---|---|---|
 | `DATABASE_URL` | The Postgres address, including its password. Secret | Backend only |
 | `SUPABASE_URL` | The Supabase project's address | Backend, and the frontend for signing in |
 | `SUPABASE_PUBLISHABLE_KEY` | The key that lets a browser use Supabase Auth. Not a secret | Frontend |
+| `OPENROUTER_API_KEY` | The key for OpenRouter. Secret. Optional: without it the assistant says it isn't set up | Backend only |
+| `OPENROUTER_MODEL` | The AI model the assistant uses. Optional: starts as `openrouter/free`, which picks from the free models | Backend only |
+| `OPENROUTER_URL` | OpenRouter's address. Optional, and only set to use the stand-in. Must be `https`, except on this computer | Backend only |
 
-If a setting is missing, `npm run dev`, `npm run build` and `npm start` stop with a message naming it. They never fall back to a local database or to running without sign-in.
+If one of the first three is missing, `npm run dev`, `npm run build` and `npm start` stop with a message naming it. They never fall back to a local database or to running without sign-in.
 
 ### Commands
 
-As in `docs/TECH_STACK.md`: `npm run dev` (backend and frontend together, using `concurrently`), `npm test` and `npm run seed`. `npm run build` builds the frontend and `npm start` runs the built app as one service, the way Render does, at http://127.0.0.1:8765. `npm run dev:offline` runs the app for `ui-check` and other checks by hand, with the stand-in sign-in and a sample SQLite database, so it needs no account and never touches the team's data. `docs/STATUS.md` explains how to install and run the app.
+As in `docs/TECH_STACK.md`: `npm run dev` (backend and frontend together, using `concurrently`), `npm test` and `npm run seed`. `npm run build` builds the frontend and `npm start` runs the built app as one service, the way Render does, at http://127.0.0.1:8765. `npm run dev:offline` runs the app for `ui-check` and other checks by hand, with stand-ins for signing in and for the AI model and a sample SQLite database, so it needs no account or key and never touches the team's data. `docs/STATUS.md` explains how to install and run the app.
 
 ### Deployment
 
 - The app runs on Render's free plan as one web service, described by `render.yaml`. It builds the frontend, installs the backend and starts it with `npm start`.
-- `render.yaml` names the three settings without their values, which are entered in Render.
+- `render.yaml` names the three required settings and `OPENROUTER_API_KEY` without their values, which are entered in Render.
 - Render sends people to HTTPS, and checks `GET /api/health` to know the app is up.
 - `DATABASE_URL` uses Supabase's session pooler, because Render can't reach the direct address, which needs IPv6.
 - The Supabase project has sign-ups turned off (A3) and signs its tokens with asymmetric keys (X13).
+- OpenRouter's free models allow 20 requests a minute and 50 a day, or 1,000 a day once $10 of credit has been bought (checked December 2026). The whole team shares this, and one answer can take up to 6 requests (C22).
 
 ## Testing
 
-No test contacts Supabase, and results are the same with or without real settings on the computer: the tests set their own values, which win. CI needs no secrets. Tests sign in through a small stand-in for Supabase Auth that runs on this computer, with made-up people and its own signing key. The app checks its tokens with the same code it uses for real ones. The stand-in is test code and isn't deployed (X15).
+No test contacts Supabase, OpenRouter or a real AI model, and results are the same with or without real settings on the computer: the tests set their own values, which win. CI needs no secrets. Tests sign in through a small stand-in for Supabase Auth that runs on this computer, with made-up people and its own signing key. The app checks its tokens with the same code it uses for real ones. The stand-in is test code and isn't deployed (X15). A second stand-in plays OpenRouter: it gives scripted answers, tool requests and errors, so the tests cover what Accountable does with them, not how good a model's answers are.
 
-- **Backend (pytest)**: every rule R1–R8 and D1–D5 is tested, plus create, read, update and delete for each record, timeline contents and order, the move endpoint and renumbering, dashboard figures checked against hand-counted fixtures, the seed meeting S1–S5 and refusing a Postgres database without its flag, every route refusing a missing or bad token (each way in X13), who added and changed each record, names from email addresses, search (F1–F3), and migrations on both a new and an older database. Each test uses its own temporary SQLite database.
-- **Frontend (Vitest)**: money and date formatting, late and overdue logic, table search and sort, form validation, pipeline totals after an optimistic move, reading, saving and applying the theme, including System, the user menu, and the sign-in form's errors.
+- **Backend (pytest)**: every rule R1–R8 and D1–D5 is tested, plus create, read, update and delete for each record, timeline contents and order, the move endpoint and renumbering, dashboard figures checked against hand-counted fixtures, the seed meeting S1–S5 and refusing a Postgres database without its flag, every route refusing a missing or bad token (each way in X13), who added and changed each record, names from email addresses, search (F1–F3), the assistant (each lookup and its totals, each change and the rule that refuses it, that its route never writes, what is sent to OpenRouter, and every problem in C21 and C22), and migrations on both a new and an older database. Each test uses its own temporary SQLite database.
+- **Frontend (Vitest)**: money and date formatting, late and overdue logic, table search and sort, form validation, pipeline totals after an optimistic move, reading, saving and applying the theme, including System, the user menu, the sign-in form's errors, and the assistant's panel and change card, including a record that changed while its card was waiting.
 - **Speed**: every unit test, in pytest and Vitest, runs in under a second on the development computer, because CI's machine is much slower.
 - **Postgres**: the automated tests cover SQLite only. Before a change to the database code or the deployment is called done, the built app is run with `npm start`, signed in against Supabase, and used to add, change, find and delete a record.
-- **End to end (Playwright with installed Chrome)**: these cover adding, searching, sorting, editing and deleting each record; status filtering; dragging between and within columns and checking it survives a reload; adding a deal in a column; logging an activity and marking a follow-up done; the dashboard updating after a deal is won; the trend chart switching between its two views; the pipeline filter; signing in and out, the sign-in screen showing at every address when signed out, and returning to the page asked for; two people's names showing on what each added; searching from the top bar; the theme menu, its choice being remembered after a reload, and System following the device; security; the keyboard; the 1024px layout; and performance with about 1,000 records of each kind. Each test fails if anything is written to the browser console's error log, and runs an axe accessibility check on each page it opens. The dashboard, the pipeline and the sign-in screen are also checked with axe in dark mode. The e2e tests start the built app on their own ports against a fresh seeded SQLite database.
+- **End to end (Playwright with installed Chrome)**: these cover adding, searching, sorting, editing and deleting each record; status filtering; dragging between and within columns and checking it survives a reload; adding a deal in a column; logging an activity and marking a follow-up done; the dashboard updating after a deal is won; the trend chart switching between its two views; the pipeline filter; signing in and out, the sign-in screen showing at every address when signed out, and returning to the page asked for; two people's names showing on what each added; searching from the top bar; the assistant answering a question, moving a deal once confirmed, changing nothing when cancelled or when a note tells it to, refusing to delete, and saying when it isn't set up; the theme menu, its choice being remembered after a reload, and System following the device; security; the keyboard; the 1024px layout; and performance with about 1,000 records of each kind. Each test fails if anything is written to the browser console's error log, and runs an axe accessibility check on each page it opens. The dashboard, the pipeline, the sign-in screen and the assistant are also checked with axe in dark mode. The e2e tests start the built app on their own ports against a fresh seeded SQLite database.
+- **Real model**: before a change to the assistant is called done, someone runs the assistant intent's success criteria against the real OpenRouter model with the sample data, because the stand-in can't show how well a model does.
 - **By hand**: before a change that touches the UI is called done, someone uses the affected sections and actions in a real browser the way a salesperson would, checks each screen against this design and the brand in both modes, and confirms the console is clean. Passing tests is necessary, but it isn't enough.
