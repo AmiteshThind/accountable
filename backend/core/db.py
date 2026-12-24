@@ -93,6 +93,27 @@ def migration_conn(engine: Engine) -> Generator[Connection]:
         yield conn
 
 
+@contextmanager
+def read_only_conn(engine: Engine) -> Generator[Connection]:
+    """A connection the database itself stops from writing (X18)."""
+    if is_postgres(engine):
+        with engine.connect().execution_options(postgresql_readonly=True) as conn:
+            yield conn
+        return
+    with engine.connect() as conn:
+        _set_query_only(conn, True)
+        try:
+            yield conn
+        finally:
+            _set_query_only(conn, False)  # the connection goes back to the pool
+
+
+def _set_query_only(conn: Connection, on: bool) -> None:
+    cursor = conn.connection.cursor()
+    cursor.execute(f"PRAGMA query_only = {'ON' if on else 'OFF'}")
+    cursor.close()
+
+
 def get_conn(request: Request) -> Iterator[Connection]:
     """One transaction per request: committed if the request succeeds, rolled back if not."""
     engine: Engine = request.app.state.engine

@@ -54,12 +54,27 @@ def get_contact(conn: Connection, contact_id: int, today: date) -> dict[str, Any
     return contact
 
 
-def create_contact(conn: Connection, body: ContactCreate, author: str) -> dict[str, Any]:
+def plan_create(conn: Connection, body: ContactCreate) -> dict[str, Any]:
+    """The values a new contact gets, without saving it."""
     _check_organization(conn, body.organization_id)
+    return body.model_dump()
+
+
+def plan_update(conn: Connection, body: ContactUpdate) -> dict[str, Any]:
+    """The values an edit would set, without saving them."""
+    data = body.model_dump(exclude_unset=True)
+    require_not_null(data, "name", "status")
+    if "organization_id" in data:
+        _check_organization(conn, data["organization_id"])
+    return data
+
+
+def create_contact(conn: Connection, body: ContactCreate, author: str) -> dict[str, Any]:
+    values = plan_create(conn, body)
     now = utc_now()
     key = conn.execute(
         insert(contacts).values(
-            **body.model_dump(), created_at=now, created_by=author, updated_at=now, updated_by=author
+            **values, created_at=now, created_by=author, updated_at=now, updated_by=author
         )
     )
     assert key.inserted_primary_key is not None
@@ -69,10 +84,7 @@ def create_contact(conn: Connection, body: ContactCreate, author: str) -> dict[s
 def update_contact(conn: Connection, contact_id: int, body: ContactUpdate, author: str) -> dict[str, Any]:
     """R8: status only changes when it's sent here."""
     get_row(conn, contact_id)
-    data = body.model_dump(exclude_unset=True)
-    require_not_null(data, "name", "status")
-    if "organization_id" in data:
-        _check_organization(conn, data["organization_id"])
+    data = plan_update(conn, body)
     if data:
         conn.execute(
             update(contacts)

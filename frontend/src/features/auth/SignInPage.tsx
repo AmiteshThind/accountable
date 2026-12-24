@@ -15,6 +15,8 @@ const schema = z.object({
 const PROBLEMS: Record<SignInProblem, string> = {
   wrongDetails: "That email and password don't match. Check them and try again.",
   tooManyTries: "Too many tries. Wait a few minutes and try again.",
+  notSetUp:
+    "Accountable isn't set up correctly, so nobody can sign in. Tell the person who runs it to check its Supabase key.",
   noConnection: "Couldn't reach the sign-in service. Check your internet connection and try again.",
 };
 

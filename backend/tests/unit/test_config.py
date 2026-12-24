@@ -69,3 +69,15 @@ def test_an_unbuilt_frontend_says_what_to_run(tmp_path: Path) -> None:
     (tmp_path / "index.html").touch()
     built = load_settings({**COMPLETE, "ACCOUNTABLE_FRONTEND": str(tmp_path)}, tmp_path / "none")
     assert built.frontend_dir == tmp_path
+
+
+def test_the_assistant_is_optional(tmp_path: Path) -> None:
+    settings = load_settings(COMPLETE, tmp_path / "none")
+    assert settings.openrouter_key is None
+    assert settings.openrouter_model == "openrouter/free"
+    chosen = {"OPENROUTER_API_KEY": "sk-secret", "OPENROUTER_MODEL": "some/model"}
+    settings = load_settings({**COMPLETE, **chosen}, tmp_path / "none")
+    assert (settings.openrouter_key, settings.openrouter_model) == ("sk-secret", "some/model")
+    assert "sk-secret" not in repr(settings)
+    with pytest.raises(SettingsError, match="OPENROUTER_URL"):
+        load_settings({**COMPLETE, "OPENROUTER_URL": "http://ai.example"}, tmp_path / "none")

@@ -8,7 +8,7 @@ export type SessionState =
   | { status: "signedOut"; ended: boolean }
   | { status: "signedIn"; userId: string };
 
-export type SignInProblem = "wrongDetails" | "tooManyTries" | "noConnection";
+export type SignInProblem = "wrongDetails" | "tooManyTries" | "notSetUp" | "noConnection";
 
 const auth = new AuthClient({
   url: `${__SUPABASE_URL__}/auth/v1`,
@@ -58,6 +58,8 @@ export async function signIn(email: string, password: string): Promise<SignInPro
   const { error } = await auth.signInWithPassword({ email, password });
   if (!error) return null;
   if (error.status === 429) return "tooManyTries";
+  // Supabase refuses the app's own key before it looks at the password.
+  if (error.status === 401 || error.status === 403) return "notSetUp";
   return isAuthApiError(error) && error.status < 500 ? "wrongDetails" : "noConnection";
 }
 
