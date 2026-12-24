@@ -15,6 +15,11 @@ function publicSettings(mode: string): Record<(typeof PUBLIC_SETTINGS)[number], 
     if (!value) throw new Error(`Accountable can't start without ${name}. Set it in .env.`);
     return value;
   };
+  if (read("SUPABASE_PUBLISHABLE_KEY").startsWith("sb_secret_")) {
+    throw new Error(
+      "SUPABASE_PUBLISHABLE_KEY holds a secret key, which every visitor could read. Use the publishable one.",
+    );
+  }
   return {
     SUPABASE_URL: read("SUPABASE_URL").replace(/\/+$/, ""),
     SUPABASE_PUBLISHABLE_KEY: read("SUPABASE_PUBLISHABLE_KEY"),

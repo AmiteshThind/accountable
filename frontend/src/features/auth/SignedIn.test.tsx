@@ -106,6 +106,11 @@ describe("SignedIn", () => {
       { status: 429, body: { error_code: "over_request_rate_limit", msg: "x" } },
       /Too many/,
     ],
+    [
+      "a key Supabase refuses",
+      { status: 401, body: { message: "Invalid API key" } },
+      /check its Supabase key/,
+    ],
     ["a service that's down", { status: 503, body: { msg: "x" } }, /Couldn't reach the sign-in service/],
   ])("explains %s and keeps the email", async (_name, token, message) => {
     start({ token });

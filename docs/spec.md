@@ -329,6 +329,7 @@ Every color is a token, a CSS variable in `frontend/src/shared/styles/tokens.css
 - Errors show above the button in `--alert-text`, and the email stays filled in:
   - Wrong details: "That email and password don't match. Check them and try again."
   - Too many tries: "Too many tries. Wait a few minutes and try again."
+  - Supabase refuses the app's own key: "Accountable isn't set up correctly, so nobody can sign in. Tell the person who runs it to check its Supabase key."
   - No connection: "Couldn't reach the sign-in service. Check your internet connection and try again."
 - While a saved session is being checked, the page shows the loading state, so the sign-in screen never flashes for someone who's signed in.
 
